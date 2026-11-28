@@ -1,0 +1,138 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, type ReactNode } from "react";
+import EtichettaCifrata from "@/components/testi/EtichettaCifrata";
+import type { CardNastro } from "./scenaNastro";
+
+type Testi = {
+  etichetta: string;
+  intro: string;
+  nastro: { titolo: readonly string[]; descrizione: string; categorie: readonly string[]; tutti: string };
+};
+
+type Props = {
+  progetti: CardNastro[];
+  testi: Testi;
+  /** Mostrato al posto del nastro quando le animazioni sono ridotte */
+  versioneStatica: ReactNode;
+};
+
+const titoloRiga =
+  "absolute inset-x-0 font-display text-[clamp(40px,6.7vw,130px)] leading-none font-bold tracking-[-0.02em] whitespace-nowrap text-center uppercase will-change-transform";
+const mono = "font-mono text-[11.5px] tracking-[0.06em] uppercase";
+
+/** Sezione Progetti: titolo che scorre, nastro di card in 3D e griglia finale, tutto guidato dallo scroll */
+export default function NastroProgetti({ progetti, testi, versioneStatica }: Props) {
+  const router = useRouter();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const l1Ref = useRef<HTMLDivElement>(null);
+  const l2Ref = useRef<HTMLDivElement>(null);
+  const capRef = useRef<HTMLParagraphElement>(null);
+  const etichettaRef = useRef<HTMLDivElement>(null);
+  const ruleRef = useRef<HTMLDivElement>(null);
+  const nomeRef = useRef<HTMLDivElement>(null);
+  const didascalia = testi.intro.replace(/\[\[|\]\]/g, "");
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let annullato = false;
+    let scena: { dispose: () => void } | null = null;
+    import("./scenaNastro").then(({ creaNastro }) => {
+      const track = trackRef.current;
+      const stage = stageRef.current;
+      const canvas = canvasRef.current;
+      const l1 = l1Ref.current;
+      const l2 = l2Ref.current;
+      const cap = capRef.current;
+      const rule = ruleRef.current;
+      const nome = nomeRef.current;
+      if (annullato || !track || !stage || !canvas || !l1 || !l2 || !cap || !rule || !nome) return;
+      const intro = [etichettaRef.current].filter((e): e is HTMLDivElement => e !== null);
+      scena = creaNastro({ track, stage, canvas, l1, l2, cap, intro, rule, nome }, progetti, (slug) => router.push(`/progetti/${slug}`));
+    });
+    return () => {
+      annullato = true;
+      scena?.dispose();
+    };
+  }, [progetti, router]);
+
+  // "Tutti i progetti" porta alla fine della sezione, dove le card sono in griglia
+  const vaiAllaGriglia = () => {
+    const t = trackRef.current;
+    if (!t) return;
+    const fine = t.getBoundingClientRect().top + window.scrollY + t.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: fine, behavior: "smooth" });
+  };
+
+  return (
+    <>
+      <div ref={trackRef} className="h-[600svh] motion-reduce:hidden">
+        <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden">
+          <h2 aria-label={testi.nastro.titolo.join(" ")}>
+            <div ref={l1Ref} aria-hidden="true" className={`${titoloRiga} top-[calc(50%-0.98em)]`} style={{ transform: "translate3d(-50vw,34vh,0)" }}>
+              <span className="mr-[15vw] inline-block">{testi.nastro.titolo[0]}</span>
+            </div>
+            <div ref={l2Ref} aria-hidden="true" className={`${titoloRiga} top-[calc(50%+0.03em)]`} style={{ transform: "translate3d(50vw,34vh,0)" }}>
+              <span className="ml-[15vw] inline-block">{testi.nastro.titolo[1]}</span>
+            </div>
+          </h2>
+          <p
+            ref={capRef}
+            className="absolute top-1/2 left-1/2 w-[15em] text-center text-[clamp(9px,0.74vw,13px)] leading-[1.3] font-medium tracking-[0.03em] uppercase"
+            style={{ transform: "translate(-50%,calc(-50% + 34vh))" }}
+          >
+            {didascalia}
+          </p>
+
+          <div ref={ruleRef} aria-hidden="true" className="absolute inset-x-[3.5vw] top-1/2 h-px origin-left scale-x-0 bg-line" />
+
+          <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 block h-full w-full" />
+
+          <div ref={etichettaRef} className="absolute top-24 left-8 max-[760px]:left-[18px]">
+            <EtichettaCifrata testo={testi.etichetta} />
+          </div>
+
+          <div className="pointer-events-none absolute inset-x-8 bottom-[26px] grid grid-cols-[1fr_auto_1fr] items-end text-[12.5px] leading-[1.35] max-[760px]:inset-x-[18px] max-[760px]:bottom-[18px] max-[760px]:grid-cols-[1fr_auto]">
+            <p className="max-w-[21em] max-[760px]:max-w-[17em] max-[760px]:text-[11px]">{testi.nastro.descrizione}</p>
+            <p className={`${mono} max-[760px]:hidden`}>
+              {testi.nastro.categorie.map((c, i) => (
+                <span key={c}>
+                  {i > 0 && <span className="mx-[0.9em] text-fg-muted">/</span>}
+                  {c}
+                </span>
+              ))}
+            </p>
+            <button
+              type="button"
+              onClick={vaiAllaGriglia}
+              className={`${mono} pointer-events-auto flex items-center gap-3 justify-self-end transition-colors after:h-px after:w-[22px] after:bg-fg after:content-[''] hover:text-accent`}
+            >
+              {testi.nastro.tutti}
+            </button>
+          </div>
+
+          <div
+            ref={nomeRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 rounded-full bg-fg px-[11px] py-[6px] text-[11.5px] font-semibold tracking-[0.04em] whitespace-nowrap text-surface opacity-0 transition-opacity duration-150"
+          />
+
+          {/* Per tastiera e screen reader: le card del canvas come link veri */}
+          <ul className="sr-only">
+            {progetti.map((p) => (
+              <li key={p.slug}>
+                <Link href={`/progetti/${p.slug}`}>{p.titolo}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="hidden motion-reduce:block">{versioneStatica}</div>
+    </>
+  );
+}

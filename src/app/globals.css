@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink-950: #0b0b10;
+  --ink-900: #15151c;
+  --ink-700: #2a2a35;
+  --ink-400: #a3a2ad;
+  --ink-50: #f3f2ee;
+  /* Avorio: le sezioni chiare; le card sono appena più chiare del fondo */
+  --paper-0: #f7f6f2;
+  --paper-50: #efede7;
+  --paper-300: #d6d3c9;
+  --paper-600: #5c5b66;
+  --violet-400: #8b7cf6;
+  --violet-600: #5b4bd6;
+  /* Altezza della fascia in fondo all'hero, dove scendono le particelle del busto */
+  --banda: clamp(260px, 50svh, 520px);
+}
+
+/* Le sezioni alternano i toni: ogni elemento con data-tone ridefinisce i colori semantici */
+[data-tone="dark"] {
+  --surface: var(--ink-950);
+  --surface-raised: var(--ink-900);
+  --fg: var(--ink-50);
+  --fg-muted: var(--ink-400);
+  --line: var(--ink-700);
+  --accent: var(--violet-400);
+  color-scheme: dark;
+}
+
+[data-tone="light"] {
+  --surface: var(--paper-50);
+  --surface-raised: var(--paper-0);
+  --fg: var(--ink-950);
+  --fg-muted: var(--paper-600);
+  --line: var(--paper-300);
+  --accent: var(--violet-600);
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-tektur);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
