@@ -36,6 +36,8 @@ const GZ = 8;
 const RIB_A = 0.14;
 const RIB_B = 0.63;
 const NASTRO_MIN = 8;
+// Fine della sezione rispetto ai tempi qui sopra: va con l'altezza del track in NastroProgetti (100svh + 500svh × FINE)
+const FINE = 0.8;
 
 const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,radius;varying vec2 vUv;
@@ -273,7 +275,8 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
       }
     }
     pos.needsUpdate = true;
-    c.rect = g;
+    // Cliccabile appena atterrata
+    c.rect = q > 0.95 ? g : null;
   }
 
   /* ---------- scroll ---------- */
@@ -285,7 +288,8 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
   };
 
   function render() {
-    const pp = p;
+    // I tempi sono scritti per una corsa più lunga: la sezione finisce poco dopo che la griglia si è composta
+    const pp = p * FINE;
     // Il titolo attraversa la pagina in direzioni opposte
     const rise = 1 - out(span(pp, 0, 0.12));
     const run = mix(-50, corsaFinale, span(pp, 0, 0.58));
@@ -295,7 +299,7 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
     el.cap.style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
     const intro = 1 - span(pp, 0, 0.05);
     for (const e of el.intro) e.style.opacity = String(intro);
-    el.rule.style.transform = `scaleX(${rows > 1 ? ease(span(pp, 0.72, 0.86)) : 0})`;
+    el.rule.style.transform = `scaleX(${rows > 1 ? ease(span(pp, 0.68, 0.78)) : 0})`;
     // Prima il nastro, poi la griglia
     const pr = span(pp, RIB_A, RIB_B);
     const head = mix(0, PATH_L + cards.length * STEP, pr);
@@ -312,6 +316,7 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
         const q = out(span(pp, st, st + 0.13));
         c.mesh.visible = q > 0.001;
         if (c.mesh.visible) poseGrid(c, q);
+        else c.rect = null;
       } else {
         c.mesh.visible = false;
         c.rect = null;
@@ -323,7 +328,6 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
   /* ---------- passaggio del mouse e click sulla griglia ---------- */
   let sotto: (typeof cards)[number] | null = null;
   const cardSotto = (e: MouseEvent) => {
-    if (p <= 0.86) return null;
     const r = el.stage.getBoundingClientRect();
     const nx = (e.clientX - r.left) / W - 0.5;
     const ny = 0.5 - (e.clientY - r.top) / H;

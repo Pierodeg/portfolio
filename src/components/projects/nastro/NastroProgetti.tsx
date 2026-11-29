@@ -104,7 +104,7 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
 
   return (
     <>
-      <div ref={trackRef} className="h-[600svh] motion-reduce:hidden">
+      <div ref={trackRef} className="h-[500svh] motion-reduce:hidden">
         <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden [--didascalia:clamp(9px,0.74vw,13px)]">
           {/* Le righe si aprono quanto basta perché la didascalia (2 righe) stia tra le lettere */}
           <h2 aria-label={testi.nastro.titolo.join(" ")}>
