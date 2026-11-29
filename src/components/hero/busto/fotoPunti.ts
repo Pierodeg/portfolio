@@ -1,31 +1,8 @@
-import { campionaDom } from "@/components/skills/cosaFaccio/campionaDom";
+import { campionaDom, ordinaPerRighe as ordina } from "@/components/skills/cosaFaccio/campionaDom";
 
-// Larghezza a cui si legge la foto e fasce orizzontali usate per abbinare i punti
+// Larghezza a cui si legge la foto
 const LATO = 260;
-const RIGHE = 140;
 
-// Indici ordinati per fasce (riga) e, dentro ogni fascia, da sinistra a destra (colonna).
-// Valore e indice stanno in un solo numero: l'ordinamento numerico nativo è molto più veloce di uno con confronto
-const BIT = 2 ** 20;
-const SCALA = 1e5;
-const chiave = (v: number, i: number) => Math.floor(v * SCALA) * BIT + i;
-const indice = (k: number) => ((k % BIT) + BIT) % BIT;
-const ordina = (n: number, riga: (i: number) => number, colonna: (i: number) => number) => {
-  const chiavi = new Float64Array(n);
-  for (let i = 0; i < n; i++) chiavi[i] = chiave(riga(i), i);
-  chiavi.sort();
-  const idx = Uint32Array.from(chiavi, indice);
-  const passo = Math.ceil(n / RIGHE);
-  const fascia = new Float64Array(passo);
-  for (let s = 0; s < n; s += passo) {
-    const quanti = Math.min(n, s + passo) - s;
-    const f = fascia.subarray(0, quanti);
-    for (let j = 0; j < quanti; j++) f[j] = chiave(colonna(idx[s + j]), idx[s + j]);
-    f.sort();
-    for (let j = 0; j < quanti; j++) idx[s + j] = indice(f[j]);
-  }
-  return idx;
-};
 // L'ordine dei punti della foto non cambia: si calcola una volta sola
 const ordineFoto = new WeakMap<Float32Array, Uint32Array>();
 

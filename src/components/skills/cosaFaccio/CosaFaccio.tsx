@@ -7,7 +7,7 @@ import TitoloParticelle from "@/components/testi/TitoloParticelle";
 import AiAnimation from "../AiAnimation";
 import AutomationAnimation from "../AutomationAnimation";
 import { campionaDom } from "./campionaDom";
-import { creaParticelle } from "./particelle";
+import { creaParticelle, PARTE } from "./particelle";
 import NastroScanner from "./scanner/NastroScanner";
 
 type Competenza = { id: string; titolo: string; descrizione: string };
@@ -26,8 +26,16 @@ const ANIMAZIONI: Record<string, () => ReactNode> = {
 const MOBILE = 760;
 // Visibile dall'alto fino a --rivela, con un bordo sfumato del 6%; a 1 si vede tutta
 const SCOPRI = "linear-gradient(#000 calc(var(--rivela) * 106% - 6%), transparent calc(var(--rivela) * 106%))";
+// Nei passaggi tra due servizi la vecchia si copre dall'alto fino a --via, la nuova si scopre fino a --entra
+const COPRI = "linear-gradient(transparent calc(var(--via) * 106% - 6%), #000 calc(var(--via) * 106%))";
+const ENTRA = "linear-gradient(#000 calc(var(--entra) * 106% - 6%), transparent calc(var(--entra) * 106%))";
+// Metà del tratto di passaggio attorno a ogni confine tra due servizi, in frazione della traccia
+const MEZZO = 0.07;
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
 // Dove si trova chi scorre: sopra la sezione, su uno dei servizi, oltre la fine
 type Stato = "sopra" | "sotto" | number;
+// Un'animazione montata nel riquadro: nei passaggi ce ne sono due, una sopra l'altra
+type Strato = { chiave: number; servizio: number };
 
 /** Sezione Cosa faccio: un servizio alla volta guidato dallo scroll; nel passaggio l'animazione si sfalda in particelle */
 export default function CosaFaccio({ competenze, testi, versioneStatica }: Props) {
@@ -35,21 +43,23 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
   const stageRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Il servizio dei testi a sinistra
   const [mostrato, setMostrato] = useState(0);
-  // Cambia a ogni arrivo: l'animazione si rimonta e la sua storia riparte dall'inizio
-  const [giro, setGiro] = useState(0);
+  // Le animazioni montate: una nuova chiave le fa ripartire da capo. passa: nei passaggi, il servizio che se ne va
+  const [strati, setStrati] = useState<Strato[]>([{ chiave: 0, servizio: 0 }]);
+  const [passa, setPassa] = useState<number | null>(null);
   const [nitida, setNitida] = useState(false);
+  const chiavi = useRef(0);
   const attuale = competenze[mostrato];
   const parole = useMemo(() => [attuale.titolo], [attuale]);
-  const animazione = (ANIMAZIONI[attuale.id] ?? ANIMAZIONI.sviluppo)();
-  // Da fare appena l'animazione rimontata ha eseguito i suoi effetti (il nastro, per esempio, mette le card al loro posto):
+  // Da fare appena le animazioni montate hanno eseguito i loro effetti (il nastro, per esempio, mette le card al loro posto):
   // gli effetti dei figli girano prima di quelli di CosaFaccio
-  const dopoGiro = useRef<(() => void) | null>(null);
+  const dopoMontaggio = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const azione = dopoGiro.current;
-    dopoGiro.current = null;
+    const azione = dopoMontaggio.current;
+    dopoMontaggio.current = null;
     azione?.();
-  }, [giro]);
+  }, [strati]);
 
   useEffect(() => {
     const [track, stage, box, canvas] = [trackRef.current, stageRef.current, boxRef.current, canvasRef.current];
@@ -57,6 +67,8 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
     const n = stage.clientWidth < MOBILE ? 7000 : 16000;
     const particelle = creaParticelle(canvas, n);
     const campiona = (ingressi: boolean) => campionaDom(box, canvas.getBoundingClientRect(), n, ingressi);
+    // Un solo servizio, montato da capo
+    const monta = (servizio: number) => setStrati([{ chiave: ++chiavi.current, servizio }]);
     let stato: Stato = "sopra";
     // Con i punti della foto di Chi sono (data-particelle="on", li muove la scena del busto) il primo servizio non si
     // costruisce da sé: si scopre mentre arrivano (data-arrivate) e, risalendo, sono loro a tornare alla foto.
@@ -69,8 +81,8 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
     const onCampiona = () => {
       if (stato !== "sopra" && stato !== 0) return;
       setMostrato(0);
-      dopoGiro.current = () => box.dispatchEvent(new Event("particelle-pronte"));
-      setGiro((g) => g + 1);
+      dopoMontaggio.current = () => box.dispatchEvent(new Event("particelle-pronte"));
+      monta(0);
     };
     box.addEventListener("particelle", onParticelle);
     box.addEventListener("particelle-campiona", onCampiona);
@@ -84,7 +96,7 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
       if (particelle.costruendo()) particelle.sbriciola(null, verso);
       else if (typeof prima === "number" && !daFoto) particelle.sbriciola(campiona(false), verso);
       setNitida(false);
-      dopoGiro.current = null;
+      dopoMontaggio.current = null;
       if (typeof nuovo !== "number") return;
       setMostrato(nuovo);
       // Dalla foto non si rimonta: il nastro è fermo nella posa che i punti stanno disegnando
@@ -93,7 +105,7 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
         return;
       }
       // Montata la nuova animazione, se ne legge la struttura e la si costruisce
-      dopoGiro.current = () => {
+      dopoMontaggio.current = () => {
         const origine = typeof prima === "number" ? "vicino" : prima === "sopra" ? "alto" : "basso";
         // Tra due servizi la nuova si costruisce dopo che la precedente ha iniziato a sbriciolarsi
         particelle.costruisci(
@@ -102,13 +114,57 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
           () => {
             if (stato !== nuovo) return;
             // Riparte da capo: è lo stesso momento che le particelle hanno disegnato
-            setGiro((g) => g + 1);
+            monta(nuovo);
             setNitida(true);
           },
           typeof prima === "number" ? 0.6 : 0,
         );
       };
-      setGiro((g) => g + 1);
+      monta(nuovo);
+    };
+
+    // Passaggio tra il servizio prima e prima + 1 guidato dallo scroll (s da 0 a 1): le due animazioni stanno ferme
+    // una sopra l'altra, la vecchia si copre dall'alto mentre i suoi punti volano sulla nuova, che si scopre dietro di loro
+    let passaggio: { prima: number; s: number; pronto: boolean } | null = null;
+    const strato = (servizio: number) => box.querySelector<HTMLElement>(`[data-strato="${servizio}"]`);
+    const mostraPassaggio = () => {
+      if (!passaggio) return;
+      const { prima, s, pronto } = passaggio;
+      // Finché i punti non sono pronti la vecchia resta intera e la nuova nascosta
+      strato(prima)?.style.setProperty("--via", String(pronto ? clamp(s / PARTE) : 0));
+      strato(prima + 1)?.style.setProperty("--entra", String(pronto ? clamp((s - 0.5) / 0.5) : 0));
+      if (pronto) particelle.disegnaPassaggio(s);
+      setMostrato(s < 0.5 ? prima : prima + 1);
+    };
+    const entraPassaggio = (prima: number, s: number) => {
+      const vivo = stato;
+      passaggio = { prima, s, pronto: false };
+      setPassa(prima);
+      setStrati((st) => [...st, { chiave: ++chiavi.current, servizio: vivo === prima ? prima + 1 : prima }]);
+      // Montata l'altra, si leggono le due pose: quella viva com'è, quella nuova con la sua dissolvenza d'ingresso già fatta
+      dopoMontaggio.current = () => {
+        const a = strato(prima);
+        const b = strato(prima + 1);
+        if (!passaggio || passaggio.prima !== prima || !a || !b) return;
+        const rif = canvas.getBoundingClientRect();
+        const r = box.getBoundingClientRect();
+        particelle.passaggio(campionaDom(a, rif, n, vivo !== prima), campionaDom(b, rif, n, vivo !== prima + 1), r.top - rif.top, r.height);
+        passaggio.pronto = true;
+        mostraPassaggio();
+      };
+      mostraPassaggio();
+    };
+    // Uscendo dal tratto resta il servizio dal lato in cui si è ora (anche dopo un salto), e riparte
+    const esciPassaggio = (oltre: boolean) => {
+      if (!passaggio) return;
+      const finale = oltre ? passaggio.prima + 1 : passaggio.prima;
+      passaggio = null;
+      dopoMontaggio.current = null;
+      stato = finale;
+      particelle.chiudiPassaggio();
+      setPassa(null);
+      setStrati((st) => st.filter((x) => x.servizio === finale));
+      setMostrato(finale);
     };
 
     let lettura = 0;
@@ -116,8 +172,27 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
       lettura = 0;
       const r = track.getBoundingClientRect();
       const h = stage.clientHeight || 1;
-      const p = Math.min(1, Math.max(0, -r.top / (r.height - h || 1)));
-      const nuovo: Stato = r.top > h * 0.2 ? "sopra" : p > 0.965 ? "sotto" : Math.min(competenze.length - 1, Math.floor(p * competenze.length));
+      const p = clamp(-r.top / (r.height - h || 1));
+      const quanti = competenze.length;
+      const dentro = r.top <= h * 0.2;
+      // Tratto di passaggio attorno al confine più vicino
+      const confine = Math.round(p * quanti);
+      const s = (p - confine / quanti + MEZZO) / (2 * MEZZO);
+      const nelTratto = dentro && confine > 0 && confine < quanti && s > 0 && s < 1;
+      if (passaggio) {
+        if (nelTratto && passaggio.prima === confine - 1) {
+          passaggio.s = s;
+          mostraPassaggio();
+          return;
+        }
+        esciPassaggio(dentro && p > (passaggio.prima + 1) / quanti);
+      }
+      // Si entra nel tratto da uno dei due servizi, a riposo; con un salto o una costruzione in corso vale il cambio a tempo
+      if (nelTratto && (stato === confine - 1 || stato === confine) && particelle.libero()) {
+        entraPassaggio(confine - 1, s);
+        return;
+      }
+      const nuovo: Stato = !dentro ? "sopra" : p > 0.965 ? "sotto" : Math.min(quanti - 1, Math.floor(p * quanti));
       if (nuovo !== stato) vaiA(nuovo);
     };
     const onScroll = () => {
@@ -133,7 +208,7 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
 
     return () => {
       cancelAnimationFrame(lettura);
-      dopoGiro.current = null;
+      dopoMontaggio.current = null;
       box.removeEventListener("particelle", onParticelle);
       box.removeEventListener("particelle-campiona", onCampiona);
       window.removeEventListener("scroll", onScroll);
@@ -182,10 +257,20 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
             <div
               ref={boxRef}
               data-traguardo-foto
-              className="[--rivela:1]"
+              className="grid [--rivela:1]"
               style={{ opacity: nitida ? 1 : 0, transition: nitida ? "opacity 500ms" : "none", maskImage: SCOPRI }}
             >
-              <div key={giro}>{animazione}</div>
+              {strati.map((st) => (
+                <div
+                  key={st.chiave}
+                  data-strato={st.servizio}
+                  data-comparsa={passa === null ? undefined : "1"}
+                  className="[grid-area:1/1] [--entra:0] [--via:0]"
+                  style={passa === null ? undefined : { maskImage: st.servizio === passa ? COPRI : ENTRA }}
+                >
+                  {(ANIMAZIONI[competenze[st.servizio].id] ?? ANIMAZIONI.sviluppo)()}
+                </div>
+              ))}
             </div>
           </div>
 

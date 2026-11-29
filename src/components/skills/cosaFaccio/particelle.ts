@@ -1,3 +1,5 @@
+import { ordinaPerRighe } from "./campionaDom";
+
 /** Punti con il loro colore, in pixel del canvas; ordine da 0 (struttura esterna) a 1 (dettagli) */
 export type Campione = { x: Float32Array; y: Float32Array; colore: string[]; ordine: Float32Array };
 /** Da dove arrivano i punti della costruzione: vicino al loro posto, dall'alto o dal basso */
@@ -10,6 +12,12 @@ const COSTRUISCI = { onda: 1.2, volo: 0.7 };
 const NITIDA = 0.8;
 const SVANISCE = { da: -0.2, durata: 0.7 };
 const LATO = 1.8;
+// Passaggio tra due servizi, con s da 0 a 1 lungo lo scroll: la riga y (0 in cima, 1 in fondo) della vecchia
+// parte a s = PARTE·y, i punti atterrano sulla riga y della nuova a s = ATTERRA + 0.5·y e poi si sciolgono.
+// Le maschere di CosaFaccio coprono la vecchia e scoprono la nuova con gli stessi tempi
+export const PARTE = 0.5;
+const ATTERRA = 0.425;
+const SCIOLGONO = 0.08;
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
@@ -46,6 +54,22 @@ export function creaParticelle(canvas: HTMLCanvasElement, n: number) {
     nitida: undefined as (() => void) | undefined,
   };
   const durataC = COSTRUISCI.onda + 0.25 + COSTRUISCI.volo;
+  // p: punti del passaggio, da (ax, ay) sulla vecchia a (bx, by) sulla nuova; parte e atterra in valori di s
+  const p = {
+    attivo: false,
+    quanti: 0,
+    ax: f(),
+    ay: f(),
+    bx: f(),
+    by: f(),
+    parte: f(),
+    atterra: f(),
+    arco: f(),
+    colA: new Uint16Array(n),
+    colB: new Uint16Array(n),
+    giroA: new Uint32Array(0),
+    giroB: new Uint32Array(0),
+  };
   let frame = 0;
 
   const resize = () => {
@@ -172,6 +196,60 @@ export function creaParticelle(canvas: HTMLCanvasElement, n: number) {
       avvia();
     },
     costruendo: () => c.attivo,
+    /** Nessuna sbriciolata o costruzione in corso: il canvas è libero per un passaggio */
+    libero: () => !s.attivo && !c.attivo,
+    /**
+     * Prepara il passaggio da `a` a `b`: i punti si abbinano per righe (la cima della vecchia va sulla cima della nuova).
+     * `alto` e `altezza` sono il riquadro delle animazioni in px del canvas
+     */
+    passaggio(a: Campione, b: Campione, alto: number, altezza: number) {
+      const quanti = Math.min(n, a.x.length, b.x.length);
+      const ia = ordinaPerRighe(quanti, (i) => a.y[i], (i) => a.x[i]);
+      const ib = ordinaPerRighe(quanti, (i) => b.y[i], (i) => b.x[i]);
+      for (let j = 0; j < quanti; j++) {
+        const i = ia[j];
+        const k = ib[j];
+        p.ax[j] = a.x[i];
+        p.ay[j] = a.y[i];
+        p.bx[j] = b.x[k];
+        p.by[j] = b.y[k];
+        p.colA[j] = indice(a.colore[i]);
+        p.colB[j] = indice(b.colore[k]);
+        p.parte[j] = PARTE * clamp((a.y[i] - alto) / altezza);
+        p.atterra[j] = Math.max(p.parte[j] + 0.15, ATTERRA + 0.5 * clamp((b.y[k] - alto) / altezza) + Math.random() * 0.03);
+        p.arco[j] = (Math.random() - 0.5) * 70;
+      }
+      p.quanti = quanti;
+      p.giroA = perColore(p.colA, quanti);
+      p.giroB = perColore(p.colB, quanti);
+      p.attivo = quanti > 0;
+    },
+    /** Disegna il passaggio al punto s: prima metà del volo con il colore della vecchia, seconda con quello della nuova */
+    disegnaPassaggio(sp: number) {
+      if (!ctx || !p.attivo) return;
+      ctx.clearRect(0, 0, w, h);
+      for (const nuova of [false, true]) {
+        const col = nuova ? p.colB : p.colA;
+        let colore = -1;
+        for (const i of nuova ? p.giroB : p.giroA) {
+          if (sp < p.parte[i]) continue;
+          const k = clamp((sp - p.parte[i]) / (p.atterra[i] - p.parte[i]));
+          if (k >= 0.5 !== nuova) continue;
+          const alfa = Math.min(1, k * 10) * (1 - clamp((sp - p.atterra[i]) / SCIOLGONO));
+          if (alfa <= 0) continue;
+          const e = k * k * (3 - 2 * k);
+          const curva = Math.sin(Math.PI * k) * p.arco[i];
+          ctx.globalAlpha = alfa;
+          if (col[i] !== colore) ctx.fillStyle = palette[(colore = col[i])];
+          ctx.fillRect(p.ax[i] + (p.bx[i] - p.ax[i]) * e + curva, p.ay[i] + (p.by[i] - p.ay[i]) * e + curva * 0.4, LATO, LATO);
+        }
+      }
+      ctx.globalAlpha = 1;
+    },
+    chiudiPassaggio() {
+      p.attivo = false;
+      if (!frame) ctx?.clearRect(0, 0, w, h);
+    },
     resize,
     dispose() {
       cancelAnimationFrame(frame);

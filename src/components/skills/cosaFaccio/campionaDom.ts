@@ -41,6 +41,29 @@ function coloriSfondo(cs: CSSStyleDeclaration) {
   return (cs.backgroundImage.match(COLORE) ?? []).map(rgb).filter((c): c is Colore => c !== null);
 }
 
+// Indici ordinati per fasce (riga) e, dentro ogni fascia, da sinistra a destra (colonna): così si abbinano due insiemi di punti.
+// Valore e indice stanno in un solo numero: l'ordinamento numerico nativo è molto più veloce di uno con confronto
+const BIT = 2 ** 20;
+const SCALA = 1e5;
+const chiave = (v: number, i: number) => Math.floor(v * SCALA) * BIT + i;
+const indice = (k: number) => ((k % BIT) + BIT) % BIT;
+export function ordinaPerRighe(n: number, riga: (i: number) => number, colonna: (i: number) => number, righe = 140) {
+  const chiavi = new Float64Array(n);
+  for (let i = 0; i < n; i++) chiavi[i] = chiave(riga(i), i);
+  chiavi.sort();
+  const idx = Uint32Array.from(chiavi, indice);
+  const passo = Math.ceil(n / righe);
+  const fascia = new Float64Array(passo);
+  for (let s = 0; s < n; s += passo) {
+    const quanti = Math.min(n, s + passo) - s;
+    const f = fascia.subarray(0, quanti);
+    for (let j = 0; j < quanti; j++) f[j] = chiave(colonna(idx[s + j]), idx[s + j]);
+    f.sort();
+    for (let j = 0; j < quanti; j++) idx[s + j] = indice(f[j]);
+  }
+  return idx;
+}
+
 const interseca = (a: Rett, b: Rett): Rett => ({
   left: Math.max(a.left, b.left),
   top: Math.max(a.top, b.top),

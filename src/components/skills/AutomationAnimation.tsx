@@ -129,7 +129,7 @@ export default function AutomationAnimation() {
   return (
     <div ref={ref}>
       <Palco larghezza={560} altezza={400}>
-        <div data-ingresso className="absolute inset-0 transition-opacity duration-500" style={{ opacity: visibile ? 1 : 0 }}>
+        <div data-ingresso className="absolute inset-0 transition-opacity duration-500 in-data-[comparsa=1]:transition-none" style={{ opacity: visibile ? 1 : 0 }}>
           <Stato acceso={acceso} />
           <p className="absolute top-[22px] left-[396px] font-mono text-[10px] tracking-[0.08em] text-fg-muted uppercase">Automazione</p>
           <div
