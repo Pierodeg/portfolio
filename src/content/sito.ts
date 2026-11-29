@@ -64,6 +64,16 @@ export const sito = {
         categorie: ["Web", "App", "Gestionali"],
         tutti: "Tutti i progetti",
       },
+      // Pagina di ogni progetto
+      dettaglio: {
+        ruolo: "Ruolo",
+        cosaServiva: "Cosa serviva",
+        cosaHoFatto: "Cosa ho fatto",
+        risultato: "Risultato",
+        interno: "App interna",
+        apri: "Apri il sito",
+        cattura: "Schermata completa di",
+      },
     },
     stack: {
       etichetta: "// stack",
