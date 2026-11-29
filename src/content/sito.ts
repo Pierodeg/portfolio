@@ -59,9 +59,9 @@ export const sito = {
       intro: "Una selezione dei [[lavori]] che ho realizzato.",
       // Sezione a nastro: titolo su due righe che scorrono in direzioni opposte
       nastro: {
-        titolo: ["Progetti in", "Movimento"],
-        descrizione: "Siti, app e automazioni che ho costruito: scorri e guardali passare.",
-        categorie: ["Web", "App", "IA", "Automazioni"],
+        titolo: ["I miei", "Progetti"],
+        descrizione: "Siti e app che ho costruito: scorri e guardali passare.",
+        categorie: ["Web", "App", "Gestionali"],
         tutti: "Tutti i progetti",
       },
     },
