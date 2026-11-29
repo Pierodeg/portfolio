@@ -3,7 +3,7 @@
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AvanzamentoBlocchi from "./navbar/AvanzamentoBlocchi";
 import IconaMenu from "./navbar/IconaMenu";
 import LinkDesktop from "./navbar/LinkDesktop";
@@ -12,6 +12,10 @@ import { EASE, type NavLink } from "./navbar/tipi";
 import { useEntrata } from "./navbar/useEntrata";
 import { useSezioneAttiva } from "./navbar/useSezioneAttiva";
 import TestoCifrato from "./TestoCifrato";
+import { useVetroLiquido } from "./vetro/useVetroLiquido";
+
+// Raggio della pillola: metà dell'altezza della barra (56 px più il bordo)
+const RAGGIO = 29;
 
 type Props = { nome: string; logo: readonly string[]; links: NavLink[] };
 
@@ -36,6 +40,8 @@ export default function Navbar({ nome, logo, links }: Props) {
   const visibile = entrata && !(home && nellHero && !open);
   // In cima alla home la barra è trasparente e larga; scorrendo diventa un riquadro di vetro compatto
   const trasparente = home && !scrolled && !open;
+  const barraRef = useRef<HTMLDivElement>(null);
+  const vetro = useVetroLiquido(barraRef, RAGGIO, !trasparente);
 
   return (
     <motion.header
@@ -45,8 +51,12 @@ export default function Navbar({ nome, logo, links }: Props) {
       animate={visibile ? { opacity: 1, y: 0 } : { opacity: 0, y: -24 }}
       transition={reduce ? { duration: 0 } : { duration: 0.6, ease: EASE }}
     >
+      {vetro.filtro}
+      {/* Pillola di vetro: su Chrome ed Edge vetro liquido, altrove vetro sfocato. Il raggio resta lo stesso col menu aperto */}
       <div
-        className={`relative mx-auto overflow-hidden border text-fg transition-[max-width,background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${scrolled ? "max-w-2xl" : "max-w-5xl"} ${trasparente ? "border-transparent bg-transparent" : "border-white/15 bg-[rgb(11_11_16/0.45)] shadow-[inset_0_1px_0_rgb(255_255_255/0.18),inset_0_-1px_0_rgb(255_255_255/0.05),0_14px_34px_-18px_rgb(0_0_0/0.7)] backdrop-blur-xl backdrop-saturate-150"}`}
+        ref={barraRef}
+        className={`relative mx-auto overflow-hidden border text-fg transition-[max-width,background-color,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${scrolled ? "max-w-2xl" : "max-w-5xl"} ${trasparente ? "border-transparent bg-transparent" : "border-white/12 bg-[rgb(11_11_16/0.5)] shadow-[inset_0_1px_0_rgb(255_255_255/0.35),inset_0_-1px_0_rgb(255_255_255/0.08),0_16px_34px_-18px_rgb(0_0_0/0.85)] backdrop-blur-xl backdrop-saturate-150"}`}
+        style={{ borderRadius: RAGGIO, ...vetro.stile }}
       >
         {/* Vetro liquido: riflesso lucido in alto */}
         <span

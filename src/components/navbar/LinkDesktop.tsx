@@ -34,7 +34,7 @@ export default function LinkDesktop({ links, attiva, entrata }: Props) {
               <motion.span
                 layoutId="pillola-nav"
                 aria-hidden="true"
-                className="absolute inset-0 -z-10 bg-accent/20"
+                className="absolute inset-0 -z-10 rounded-full bg-accent/20"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={reduce ? { duration: 0 } : { duration: 0.35, ease: EASE }}
