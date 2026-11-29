@@ -47,11 +47,11 @@ export const sito = {
       },
     },
     competenze: {
-      etichetta: "// skills",
+      etichetta: "// competenze",
       titolo: "Cosa faccio",
       // Voce della navbar
       menu: "Cosa faccio",
-      intro: "Dall'interfaccia al database, fino all'[[intelligenza artificiale]]: ecco cosa posso costruire.",
+      intro: "Dall'interfaccia al database, fino all'[[intelligenza artificiale]]: ecco su cosa lavoro.",
     },
     progetti: {
       etichetta: "// progetti",
@@ -91,17 +91,17 @@ export const sito = {
     {
       id: "sviluppo",
       titolo: "Sviluppo app e siti",
-      descrizione: "App e siti web completi: interfaccia, logica e database, dalla prima riga di codice alla messa online.",
+      descrizione: "App mobile in Flutter, per Android e iOS da un solo codice, e siti in React e Next.js: dall'interfaccia al database.",
     },
     {
       id: "ia",
       titolo: "Lavoro con l'IA",
-      descrizione: "Integro l'intelligenza artificiale nei prodotti: analisi di testi, assistenti, generazione di contenuti.",
+      descrizione: "Integro i modelli linguistici (LLM) nelle app tramite API e uso l'IA anche per sviluppare più in fretta.",
     },
     {
       id: "automazioni",
       titolo: "Creo automazioni",
-      descrizione: "Collego servizi e strumenti perché il lavoro ripetitivo si faccia da solo: ordini, notifiche, report.",
+      descrizione: "Automatizzo i compiti ripetitivi: i dati passano da uno strumento all'altro e il lavoro si fa da solo.",
     },
   ],
   // Una card per strumento nella galleria curva, nell'ordine in cui scorrono. Il contesto (dove lo uso) si vede aprendo la card
