@@ -190,7 +190,7 @@ export default function AiAnimation({ ombra = true }: { ombra?: boolean }) {
   return (
     <div ref={ref}>
       <Palco larghezza={560} altezza={400}>
-        <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: visibile ? 1 : 0 }}>
+        <div data-ingresso className="absolute inset-0 transition-opacity duration-500" style={{ opacity: visibile ? 1 : 0 }}>
           {/* Finestra del browser */}
           <div
             className={`absolute top-[8px] left-[8px] h-[384px] w-[544px] rounded-[14px] border border-line bg-surface ${ombra ? "shadow-[0_24px_50px_-28px_rgb(11_11_16/0.4)]" : ""}`}

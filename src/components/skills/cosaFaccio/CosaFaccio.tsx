@@ -40,21 +40,27 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
   const attuale = competenze[mostrato];
   const parole = useMemo(() => [attuale.titolo], [attuale]);
   const animazione = (ANIMAZIONI[attuale.id] ?? ANIMAZIONI.sviluppo)();
+  // Da fare appena l'animazione rimontata ha eseguito i suoi effetti (il nastro, per esempio, mette le card al loro posto):
+  // gli effetti dei figli girano prima di quelli di CosaFaccio
+  const dopoGiro = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const azione = dopoGiro.current;
+    dopoGiro.current = null;
+    azione?.();
+  }, [giro]);
 
   useEffect(() => {
     const [track, stage, box, canvas] = [trackRef.current, stageRef.current, boxRef.current, canvasRef.current];
     if (!track || !stage || !box || !canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const n = stage.clientWidth < MOBILE ? 7000 : 16000;
     const particelle = creaParticelle(canvas, n);
-    const campiona = (tuttoVisibile: boolean) => campionaDom(box, canvas.getBoundingClientRect(), n, tuttoVisibile);
+    const campiona = (ingressi: boolean) => campionaDom(box, canvas.getBoundingClientRect(), n, ingressi);
     let stato: Stato = "sopra";
-    let attesa = 0;
     // Con i punti della foto di Chi sono (data-particelle="on", li muove la scena del busto) il primo servizio non si
     // costruisce da sé: compare quando arrivano (data-arrivate) e, risalendo, sono loro a tornare alla foto.
     // Ripartendo da capo quando compare, l'animazione coincide con quella letta dalla scena (particelle-campiona)
     const conFoto = () => box.dataset.particelle === "on";
     const arrivate = () => box.dataset.arrivate === "1";
-    let pronte = 0;
     const onParticelle = () => {
       if (stato !== 0 || !conFoto()) return;
       if (arrivate()) setGiro((g) => g + 1);
@@ -63,11 +69,8 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
     const onCampiona = () => {
       if (stato !== "sopra" && stato !== 0) return;
       setMostrato(0);
+      dopoGiro.current = () => box.dispatchEvent(new Event("particelle-pronte"));
       setGiro((g) => g + 1);
-      cancelAnimationFrame(pronte);
-      pronte = requestAnimationFrame(() => {
-        pronte = requestAnimationFrame(() => box.dispatchEvent(new Event("particelle-pronte")));
-      });
     };
     box.addEventListener("particelle", onParticelle);
     box.addEventListener("particelle-campiona", onCampiona);
@@ -81,29 +84,31 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
       if (particelle.costruendo()) particelle.sbriciola(null, verso);
       else if (typeof prima === "number" && !daFoto) particelle.sbriciola(campiona(false), verso);
       setNitida(false);
-      cancelAnimationFrame(attesa);
+      dopoGiro.current = null;
       if (typeof nuovo !== "number") return;
       setMostrato(nuovo);
-      setGiro((g) => g + 1);
       if (daFoto) {
+        setGiro((g) => g + 1);
         setNitida(arrivate());
         return;
       }
-      // Due fotogrammi: React monta la nuova animazione, poi se ne legge la struttura e la si costruisce
-      attesa = requestAnimationFrame(() => {
-        attesa = requestAnimationFrame(() => {
-          const origine = typeof prima === "number" ? "vicino" : prima === "sopra" ? "alto" : "basso";
-          // Tra due servizi la nuova si costruisce dopo che la precedente ha iniziato a sbriciolarsi
-          particelle.costruisci(
-            campiona(true),
-            origine,
-            () => {
-              if (stato === nuovo) setNitida(true);
-            },
-            typeof prima === "number" ? 0.6 : 0,
-          );
-        });
-      });
+      // Montata la nuova animazione, se ne legge la struttura e la si costruisce
+      dopoGiro.current = () => {
+        const origine = typeof prima === "number" ? "vicino" : prima === "sopra" ? "alto" : "basso";
+        // Tra due servizi la nuova si costruisce dopo che la precedente ha iniziato a sbriciolarsi
+        particelle.costruisci(
+          campiona(true),
+          origine,
+          () => {
+            if (stato !== nuovo) return;
+            // Riparte da capo: è lo stesso momento che le particelle hanno disegnato
+            setGiro((g) => g + 1);
+            setNitida(true);
+          },
+          typeof prima === "number" ? 0.6 : 0,
+        );
+      };
+      setGiro((g) => g + 1);
     };
 
     let lettura = 0;
@@ -128,8 +133,7 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
 
     return () => {
       cancelAnimationFrame(lettura);
-      cancelAnimationFrame(attesa);
-      cancelAnimationFrame(pronte);
+      dopoGiro.current = null;
       box.removeEventListener("particelle", onParticelle);
       box.removeEventListener("particelle-campiona", onCampiona);
       window.removeEventListener("scroll", onScroll);
