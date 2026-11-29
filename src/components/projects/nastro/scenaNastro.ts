@@ -379,6 +379,8 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
   resize();
   leggiScroll();
   p = target;
+  // Scritte e card subito al punto giusto, senza aspettare il primo fotogramma
+  render();
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(el.stage);
   // Fuori dallo schermo la sezione non disegna e i video sono in pausa

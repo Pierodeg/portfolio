@@ -20,7 +20,7 @@ export default function ProgettoPage({ params }: PageProps<"/progetti/[slug]">) 
   return (
     <main>
       <Section id="progetto" tone="dark" className="min-h-svh">
-        <Link href="/#progetti" className="text-sm text-fg-muted transition-colors hover:text-fg">
+        <Link href="/#tutti-i-progetti" className="text-sm text-fg-muted transition-colors hover:text-fg">
           ← Tutti i progetti
         </Link>
         {/* I dati che dipendono dall'URL stanno dentro Suspense (richiesto da Next 16) */}

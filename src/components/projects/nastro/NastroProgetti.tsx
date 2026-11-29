@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { scorriA } from "@/components/scorrimento/scorrimento";
 import EtichettaCifrata from "@/components/testi/EtichettaCifrata";
 import type { CardNastro } from "./scenaNastro";
@@ -23,6 +23,10 @@ type Props = {
 const titoloRiga =
   "absolute inset-x-0 font-display text-[clamp(40px,6.7vw,130px)] leading-none font-bold tracking-[-0.02em] whitespace-nowrap text-center uppercase will-change-transform";
 const mono = "font-mono text-[11.5px] tracking-[0.06em] uppercase";
+// Ancora della griglia finale: ci porta "Tutti i progetti" della pagina progetto (/#tutti-i-progetti)
+const GRIGLIA = "tutti-i-progetti";
+// Tornando indietro da un progetto si riparte dalla griglia, non dall'inizio del nastro
+const segnaRitorno = () => window.history.replaceState(null, "", `#${GRIGLIA}`);
 
 /** Sezione Progetti: titolo che scorre, nastro di card in 3D e griglia finale, tutto guidato dallo scroll */
 export default function NastroProgetti({ progetti, testi, versioneStatica }: Props) {
@@ -53,13 +57,42 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
       const nome = nomeRef.current;
       if (annullato || !track || !stage || !canvas || !l1 || !l2 || !cap || !rule || !nome) return;
       const intro = [etichettaRef.current].filter((e): e is HTMLDivElement => e !== null);
-      scena = creaNastro({ track, stage, canvas, l1, l2, cap, intro, rule, nome }, progetti, (slug) => router.push(`/progetti/${slug}`));
+      scena = creaNastro({ track, stage, canvas, l1, l2, cap, intro, rule, nome }, progetti, (slug) => {
+        segnaRitorno();
+        router.push(`/progetti/${slug}`);
+      });
+      // Scritte di nuovo visibili: la scena le ha già messe al loro posto
+      for (const e of [l1, l2, cap, ...intro]) e.style.visibility = "";
     });
     return () => {
       annullato = true;
       scena?.dispose();
     };
   }, [progetti, router]);
+
+  // Con /#tutti-i-progetti resta sulla griglia anche se la sosta di Chi sono allunga la pagina dopo, finché non si scorre (max 5 s)
+  useLayoutEffect(() => {
+    const ancora = document.getElementById(GRIGLIA);
+    if (window.location.hash !== `#${GRIGLIA}` || !ancora) return;
+    // Fino alla scena le scritte sarebbero nella posa iniziale
+    for (const e of [l1Ref.current, l2Ref.current, capRef.current, etichettaRef.current]) if (e) e.style.visibility = "hidden";
+    const eventi = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+    const tieni = () => {
+      const y = ancora.getBoundingClientRect().top + window.scrollY;
+      if (Math.abs(window.scrollY - y) > 1) window.scrollTo({ top: y, behavior: "instant" });
+      frame = requestAnimationFrame(tieni);
+    };
+    let frame = 0;
+    tieni();
+    const lascia = () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      for (const e of eventi) window.removeEventListener(e, lascia);
+    };
+    const timer = window.setTimeout(lascia, 5000);
+    for (const e of eventi) window.addEventListener(e, lascia, { passive: true });
+    return lascia;
+  }, []);
 
   // "Tutti i progetti" porta alla fine della sezione, dove le card sono in griglia
   const vaiAllaGriglia = () => {
@@ -137,13 +170,21 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
           <ul className="sr-only">
             {progetti.map((p) => (
               <li key={p.slug}>
-                <Link href={`/progetti/${p.slug}`}>{p.titolo}</Link>
+                <Link href={`/progetti/${p.slug}`} onClick={segnaRitorno}>
+                  {p.titolo}
+                </Link>
               </li>
             ))}
           </ul>
         </div>
       </div>
 
+      {/* Alto quanto lo schermo e in fondo alla sezione: la sua cima è il punto in cui le card sono in griglia */}
+      <div
+        id={GRIGLIA}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-svh motion-reduce:top-0 motion-reduce:bottom-auto"
+      />
       <div className="hidden motion-reduce:block">{versioneStatica}</div>
     </>
   );
