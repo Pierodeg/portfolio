@@ -72,18 +72,29 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
   return (
     <>
       <div ref={trackRef} className="h-[600svh] motion-reduce:hidden">
-        <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden">
+        <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden [--didascalia:clamp(9px,0.74vw,13px)]">
+          {/* Le righe si aprono quanto basta perché la didascalia (2 righe) stia tra le lettere */}
           <h2 aria-label={testi.nastro.titolo.join(" ")}>
-            <div ref={l1Ref} aria-hidden="true" className={`${titoloRiga} top-[calc(50%-0.98em)]`} style={{ transform: "translate3d(-50vw,34vh,0)" }}>
+            <div
+              ref={l1Ref}
+              aria-hidden="true"
+              className={`${titoloRiga} top-[calc(50%-0.85em-1.3*var(--didascalia)-3px)]`}
+              style={{ transform: "translate3d(-50vw,34vh,0)" }}
+            >
               <span className="mr-[15vw] inline-block">{testi.nastro.titolo[0]}</span>
             </div>
-            <div ref={l2Ref} aria-hidden="true" className={`${titoloRiga} top-[calc(50%+0.03em)]`} style={{ transform: "translate3d(50vw,34vh,0)" }}>
+            <div
+              ref={l2Ref}
+              aria-hidden="true"
+              className={`${titoloRiga} top-[calc(50%-0.125em+1.3*var(--didascalia)+3px)]`}
+              style={{ transform: "translate3d(50vw,34vh,0)" }}
+            >
               <span className="ml-[15vw] inline-block">{testi.nastro.titolo[1]}</span>
             </div>
           </h2>
           <p
             ref={capRef}
-            className="absolute top-1/2 left-1/2 w-[15em] text-center text-[clamp(9px,0.74vw,13px)] leading-[1.3] font-medium tracking-[0.03em] uppercase"
+            className="absolute top-1/2 left-1/2 w-[15em] text-center text-(length:--didascalia) leading-[1.3] font-medium tracking-[0.03em] uppercase"
             style={{ transform: "translate(-50%,calc(-50% + 34vh))" }}
           >
             {didascalia}
