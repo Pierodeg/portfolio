@@ -1,3 +1,4 @@
+import ChiSono from "@/components/chiSono/ChiSono";
 import ContactLinks from "@/components/contact/ContactLinks";
 import Hero from "@/components/hero/Hero";
 import IntestazioneSezione from "@/components/IntestazioneSezione";
@@ -24,6 +25,10 @@ export default function Home() {
   return (
     <main>
       <Hero />
+
+      <Section id="chi-sono" tone="dark">
+        <ChiSono testi={sezioni.chiSono} />
+      </Section>
 
       <Section
         id="competenze"

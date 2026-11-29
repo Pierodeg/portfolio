@@ -20,6 +20,14 @@ export const sito = {
   },
   // Nelle intro la parola tra [[ ]] viene evidenziata dalla barra viola
   sezioni: {
+    // Bozza: sostituisci con le tue parole
+    chiSono: {
+      etichetta: "// chi sono",
+      titolo: "Chi sono",
+      intro:
+        "Sono Piero, full-stack developer. Costruisco app e siti completi, dall'interfaccia al database, e integro l'[[intelligenza artificiale]] dove porta un vantaggio concreto. Curo i dettagli che si vedono e quelli che non si vedono: codice pulito, interfacce veloci e animazioni come quelle di questo sito.",
+      foto: { src: "/chi-sono/piero.webp", alt: "Ritratto di Piero De Girolamo", larghezza: 1122, altezza: 1402 },
+    },
     competenze: {
       etichetta: "// skills",
       titolo: "Cosa faccio",
