@@ -27,6 +27,24 @@ export const sito = {
       intro:
         "Sono Piero, full-stack developer. Costruisco app e siti completi, dall'interfaccia al database, e integro l'[[intelligenza artificiale]] dove porta un vantaggio concreto. Curo i dettagli che si vedono e quelli che non si vedono: codice pulito, interfacce veloci e animazioni come quelle di questo sito.",
       foto: { src: "/chi-sono/piero.webp", alt: "Ritratto di Piero De Girolamo", larghezza: 1122, altezza: 1402 },
+      // Una voce per lavoro, dalla più recente
+      esperienza: {
+        titolo: "Esperienza",
+        voci: [
+          {
+            ruolo: "Full-stack developer",
+            azienda: "Ordinoo",
+            periodo: "2025 – oggi",
+            attivita: [
+              "Sviluppo nuove funzionalità, sia nell'interfaccia sia nella struttura dell'app.",
+              "Individuo e risolvo i bug.",
+              "Integro l'intelligenza artificiale nell'app tramite chiamate a modelli LLM.",
+              "Collego l'app a servizi esterni tramite API e gestisco i dati su Firebase.",
+            ],
+            tecnologie: ["Dart", "API", "LLM", "Firebase"],
+          },
+        ],
+      },
     },
     competenze: {
       etichetta: "// skills",
