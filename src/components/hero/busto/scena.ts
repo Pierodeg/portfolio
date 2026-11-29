@@ -227,6 +227,7 @@ export function creaScena(
   let fotoPronta = false;
   let cosaPronta = false;
   let arrivate = false;
+  let arrivoOra = 0;
   let chiuso = false;
   const sosta = foto?.closest<HTMLElement>("[data-sosta]") ?? null;
   const traccia = cosa?.closest<HTMLElement>("[data-traccia-cosa]") ?? null;
@@ -272,13 +273,15 @@ export function creaScena(
     u.uFermoFoto.value = fineSosta;
     u.uCosa.value.set((b.left / w) * 2 - 1, 1 - (b.top / schermo) * 2, (b.width / w) * 2, (b.height / schermo) * 2);
     u.uDimCosa.value = 2 * dpr;
-    u.uSpegni2.value = sm(1, 1.08, q2);
     // Arrivati tutti, Cosa faccio mostra l'animazione vera (e la nasconde se si torna su)
     if (q2 >= 0.98 !== arrivate) {
       arrivate = !arrivate;
+      arrivoOra = t;
       cosa.dataset.arrivate = arrivate ? "1" : "0";
       cosa.dispatchEvent(new Event("particelle"));
     }
+    // I punti sono una foto ferma dell'animazione, che invece continua: svaniscono da soli mentre lei compare
+    u.uSpegni2.value = Math.max(sm(1, 1.08, q2), arrivate ? sm(0.2, 0.8, t - arrivoOra) : 0);
   };
   if (foto?.dataset.fotoBusto && sosta && !ridotto) {
     puntiDallaFoto(foto.dataset.fotoBusto, dati.posizioni, n)
