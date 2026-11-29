@@ -1,5 +1,5 @@
 // Poster disegnati su canvas per ogni strumento dello stack: uno stile grafico diverso a rotazione
-export type Strumento = { nome: string; sigla: string; categoria: string; descrizione: string };
+export type Strumento = { nome: string; sigla: string; categoria: string; descrizione: string; contesto?: string };
 
 export const POSTER_W = 800;
 export const POSTER_H = Math.round(POSTER_W / 0.68);

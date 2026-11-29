@@ -290,11 +290,12 @@ export function creaStack(el: Elementi, strumenti: Strumento[], opz: Opzioni) {
   scenaVetro.add(vetro);
 
   function layoutGriglia() {
-    const cols = mobile ? 3 : Math.ceil(n / 2);
-    const w = (mobile ? 0.27 : 0.13) * W;
-    const h = w / 0.68;
+    const cols = mobile ? (n > 9 ? 4 : 3) : Math.ceil(n / 2);
     const gap = (mobile ? 0.03 : 0.012) * W;
     const righe = Math.ceil(n / cols);
+    // Con tante card si rimpiccioliscono per restare nello schermo
+    const w = Math.min((mobile ? 0.27 : 0.13) * W, (0.9 * W - (cols - 1) * gap) / cols, (((mobile ? 0.72 : 0.62) * H - (righe - 1) * gap) / righe) * 0.68);
+    const h = w / 0.68;
     const alto = H * 0.5 - (righe * h + (righe - 1) * gap) / 2 + h / 2;
     for (const c of cards) {
       const r = Math.floor(c.k / cols);

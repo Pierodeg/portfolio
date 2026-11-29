@@ -78,6 +78,12 @@ export default function DettaglioStrumento({ strumento, indice, testi, onChiudi 
           {strumento.nome}
         </h3>
         <p className="mt-8 max-w-[44ch] leading-[1.7] text-fg-muted">{strumento.descrizione}</p>
+        {strumento.contesto && (
+          <p className="mt-6 max-w-[44ch] text-[max(11px,0.8vw)] tracking-[0.04em] text-accent uppercase">
+            <span aria-hidden="true">→ </span>
+            {strumento.contesto}
+          </p>
+        )}
       </div>
     </div>
   );

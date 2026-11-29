@@ -89,6 +89,7 @@ export default function Home() {
                       <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">{s.categoria}</p>
                       <p className="mt-2 font-display text-xl font-bold uppercase">{s.nome}</p>
                       <p className="mt-2 text-fg-muted">{s.descrizione}</p>
+                      {s.contesto && <p className="mt-3 font-mono text-xs tracking-[0.06em] text-accent uppercase">{s.contesto}</p>}
                     </li>
                   ))}
                 </ul>
