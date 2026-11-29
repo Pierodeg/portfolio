@@ -49,19 +49,46 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
     const campiona = (tuttoVisibile: boolean) => campionaDom(box, canvas.getBoundingClientRect(), n, tuttoVisibile);
     let stato: Stato = "sopra";
     let attesa = 0;
+    // Con i punti della foto di Chi sono (data-particelle="on", li muove la scena del busto) il primo servizio non si
+    // costruisce da sé: compare quando arrivano (data-arrivate) e, risalendo, sono loro a tornare alla foto.
+    // Ripartendo da capo quando compare, l'animazione coincide con quella letta dalla scena (particelle-campiona)
+    const conFoto = () => box.dataset.particelle === "on";
+    const arrivate = () => box.dataset.arrivate === "1";
+    let pronte = 0;
+    const onParticelle = () => {
+      if (stato !== 0 || !conFoto()) return;
+      if (arrivate()) setGiro((g) => g + 1);
+      setNitida(arrivate());
+    };
+    const onCampiona = () => {
+      if (stato !== "sopra" && stato !== 0) return;
+      setMostrato(0);
+      setGiro((g) => g + 1);
+      cancelAnimationFrame(pronte);
+      pronte = requestAnimationFrame(() => {
+        pronte = requestAnimationFrame(() => box.dispatchEvent(new Event("particelle-pronte")));
+      });
+    };
+    box.addEventListener("particelle", onParticelle);
+    box.addEventListener("particelle-campiona", onCampiona);
 
     const vaiA = (nuovo: Stato) => {
       const prima = stato;
       stato = nuovo;
+      const daFoto = conFoto() && ((prima === "sopra" && nuovo === 0) || (prima === 0 && nuovo === "sopra"));
       // Ciò che si vede ora si sbriciola: la costruzione in corso o l'animazione nitida
       const verso = nuovo === "sopra" ? "su" : "giu";
       if (particelle.costruendo()) particelle.sbriciola(null, verso);
-      else if (typeof prima === "number") particelle.sbriciola(campiona(false), verso);
+      else if (typeof prima === "number" && !daFoto) particelle.sbriciola(campiona(false), verso);
       setNitida(false);
       cancelAnimationFrame(attesa);
       if (typeof nuovo !== "number") return;
       setMostrato(nuovo);
       setGiro((g) => g + 1);
+      if (daFoto) {
+        setNitida(arrivate());
+        return;
+      }
       // Due fotogrammi: React monta la nuova animazione, poi se ne legge la struttura e la si costruisce
       attesa = requestAnimationFrame(() => {
         attesa = requestAnimationFrame(() => {
@@ -102,6 +129,9 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
     return () => {
       cancelAnimationFrame(lettura);
       cancelAnimationFrame(attesa);
+      cancelAnimationFrame(pronte);
+      box.removeEventListener("particelle", onParticelle);
+      box.removeEventListener("particelle-campiona", onCampiona);
       window.removeEventListener("scroll", onScroll);
       resizeObserver.disconnect();
       particelle.dispose();
@@ -110,7 +140,7 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
 
   return (
     <>
-      <div ref={trackRef} className="h-[360svh] motion-reduce:hidden">
+      <div ref={trackRef} data-traccia-cosa className="h-[360svh] motion-reduce:hidden">
         {/* Desktop: testo a sinistra e animazione a destra; telefono: in colonna, centrati */}
         <div
           ref={stageRef}
@@ -142,8 +172,9 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
           </div>
 
           <div className="absolute top-1/2 right-[7vw] w-[min(52vw,calc(76svh*1.4))] -translate-y-1/2 max-[760px]:static max-[760px]:w-full max-[760px]:translate-y-0">
-            {/* Riappare in dissolvenza ma sparisce di colpo: al suo posto restano le particelle */}
-            <div ref={boxRef} style={{ opacity: nitida ? 1 : 0, transition: nitida ? "opacity 500ms" : "none" }}>
+            {/* Riappare in dissolvenza ma sparisce di colpo: al suo posto restano le particelle.
+                È anche il traguardo dei punti della foto di Chi sono (data-traguardo-foto) */}
+            <div ref={boxRef} data-traguardo-foto style={{ opacity: nitida ? 1 : 0, transition: nitida ? "opacity 500ms" : "none" }}>
               <div key={giro}>{animazione}</div>
             </div>
           </div>

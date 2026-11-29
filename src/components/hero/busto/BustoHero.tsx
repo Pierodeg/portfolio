@@ -71,6 +71,8 @@ export default function BustoHero({ testi }: { testi: (typeof sito)["hero"] }) {
         if (annullato || !stageRef.current || !corniceRef.current || !area?.parentElement) return;
         scena = creaScena(stageRef.current, corniceRef.current, area, area.parentElement, dati, {
           ridotto,
+          foto: document.querySelector<HTMLImageElement>("[data-foto-busto]"),
+          cosa: document.querySelector<HTMLElement>("[data-traguardo-foto]"),
           onPronto: () => {
             setFase("pronto");
             segnalaBustoPronto();

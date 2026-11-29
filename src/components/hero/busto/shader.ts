@@ -17,9 +17,32 @@ uniform vec4 uTrail[SCIA];
 uniform float uDissolve;
 uniform float uDrift;
 uniform float uFine;
+uniform vec2 uFascia;
+uniform vec4 uFoto;
+uniform float uDimFoto;
+uniform float uSpegni;
+uniform float uFlusso;
+uniform vec2 uAltezze;
+uniform vec2 uSchermo;
+uniform float uSceso;
+uniform vec2 uStacco;
+uniform vec2 uArrivo;
+uniform float uFermoHero;
+uniform float uFlusso2;
+uniform vec2 uStacco2;
+uniform vec2 uArrivo2;
+uniform float uFermoFoto;
+uniform vec4 uCosa;
+uniform float uDimCosa;
+uniform float uSpegni2;
+uniform float uDpr;
 attribute float aRand;
 attribute vec2 aShade;
 attribute float aPart;
+attribute vec2 aPosto;
+attribute vec3 aColore;
+attribute vec2 aCosa;
+attribute vec3 aColoreCosa;
 varying float vB;
 varying float vA;
 varying float vShine;
@@ -27,6 +50,8 @@ varying float vGlint;
 varying float vLens;
 varying float vScatter;
 varying float vViola;
+varying vec3 vColore;
+varying float vMorph;
 
 const float PI = 3.14159265;
 const vec3 PIVOT = vec3(0.0, -1.0, 0.0);
@@ -117,8 +142,86 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = uSize * (0.45 + r2 * r2 * 1.3) * (1.0 + shine * 0.6) * (1.0 + dd * 0.7) / -mv.z;
-  // Mentre si sciolgono, le particelle svaniscono scendendo nella fascia (la parte bassa del canvas)
-  vA *= mix(1.0, smoothstep(-1.0, -0.2, gl_Position.y / gl_Position.w), dd);
+  // Mentre si sciolgono, le particelle svaniscono scendendo nella fascia (la parte bassa di schermo + fascia)
+  vA *= mix(1.0, smoothstep(-1.0, -0.2, gl_Position.y / gl_Position.w * uFascia.x + uFascia.y), dd);
+
+  vColore = aColore;
+  vMorph = 0.0;
+  // Scendendo, con la foto pronta (misure in px, y verso il basso): una linea di luce sale sul busto dalle spalle
+  // ai capelli; ogni punto che tocca si accende, salta e scende verso la foto, prima dritto e poi con l'onda.
+  // Chi si stacca per primo arriva per primo: la foto si compone dalla testa ai piedi. In cima non entra qui
+  if (uFlusso > 0.5 && uSceso > uStacco.x - 20.0) {
+    float r3 = fract(sin(aRand * 47.3) * 24634.6345);
+    float r4 = fract(sin(aRand * 13.1) * 35412.2187);
+    vec2 S = uSchermo;
+    float basso = clamp((uAltezze.x - position.y) / (uAltezze.x - uAltezze.y), 0.0, 1.0);
+    float stacco = uStacco.x + uStacco.y * ((1.0 - basso) * 0.985 + 0.015 * r3);
+    float dopo = 0.04 * uStacco.y;
+    float libero = stacco + dopo;
+    // Scansione: si accende appena prima del passaggio della linea, poi salta e si spegne
+    float q = clamp((uSceso - stacco) / dopo, 0.0, 1.0);
+    float lampo = uSceso < stacco ? smoothstep(stacco - 0.012 * uStacco.y, stacco, uSceso) : 1.0 - q;
+    vec2 da = gl_Position.xy / gl_Position.w;
+    float z = gl_Position.z / gl_Position.w;
+    // Misure rispetto all'hero: il busto ci resta fermo anche quando l'hero sale con la pagina, la foto sta sotto
+    float salito = max(uSceso - uFermoHero, 0.0);
+    vec2 qui = vec2((da.x + 1.0) * 0.5 * S.x, (1.0 - da.y) * 0.5 * S.y + salito);
+    qui += vec2((r2 - 0.5) * 24.0 * q, -18.0 * sin(PI * q));
+    vec2 a = vec2((uFoto.x + aPosto.x * uFoto.z + 1.0) * 0.5 * S.x, (1.0 - uFoto.y + aPosto.y * uFoto.w) * 0.5 * S.y + salito);
+    // Dal punto in cui si stacca scende fino al suo posto nella foto, che raggiunge al suo turno (dalla testa ai piedi):
+    // cade sempre più veloce (così il busto si allunga in una colonna), poi piega verso la foto con l'onda
+    float arrivo = uArrivo.x + uArrivo.y * (aPosto.y * 0.95 + 0.05 * r4);
+    float k = clamp((uSceso - libero) / max(arrivo - libero, 1.0), 0.0, 1.0);
+    float kx = smoothstep(0.55, 1.0, k);
+    vec2 punto = vec2(mix(qui.x, a.x, kx), mix(qui.y, a.y, k * k * (2.0 - k)));
+    vec2 tratto = a - qui;
+    punto += normalize(vec2(-tratto.y, tratto.x) + 1e-5) * 44.0 * sin(kx * PI) * sin(kx * PI * 3.0 + r2 * 0.8);
+    punto.y -= salito;
+    float km = smoothstep(0.75, 1.0, k);
+    gl_Position = vec4(punto.x / S.x * 2.0 - 1.0, 1.0 - punto.y / S.y * 2.0, mix(z, 0.0, km), 1.0);
+    gl_PointSize = mix(gl_PointSize * (1.0 + lampo * 1.2), uDimFoto, km);
+    vB += lampo * 1.6;
+    vShine = max(vShine, lampo);
+    if (uSceso > stacco) vViola = max(vViola, step(r2, 0.3));
+    // All'arrivo meno pieni: i punti si sommano e le zone chiare brucerebbero
+    vA = mix(vA, 0.75, km);
+    vMorph = km;
+  }
+
+  // Secondo tratto, uguale al primo: la linea sale sulla foto dalle spalle ai capelli e i punti scendono
+  // sull'animazione di Cosa faccio, che si compone dall'alto in basso. Prima del passaggio stanno sotto la foto vera
+  float vivo = 0.0;
+  if (uFlusso2 > 0.5 && uSceso > uStacco2.x - 20.0) {
+    float r3 = fract(sin(aRand * 47.3) * 24634.6345);
+    float r4 = fract(sin(aRand * 13.1) * 35412.2187);
+    vec2 S = uSchermo;
+    float stacco = uStacco2.x + uStacco2.y * ((1.0 - aPosto.y) * 0.985 + 0.015 * r3);
+    float dopo = 0.04 * uStacco2.y;
+    float libero = stacco + dopo;
+    float q = clamp((uSceso - stacco) / dopo, 0.0, 1.0);
+    float lampo = uSceso < stacco ? smoothstep(stacco - 0.012 * uStacco2.y, stacco, uSceso) : 1.0 - q;
+    vivo = smoothstep(stacco - 0.012 * uStacco2.y, stacco, uSceso);
+    // Misure rispetto a Chi sono: la foto ci resta ferma anche quando la sezione sale, Cosa faccio sta sotto
+    float salito = max(uSceso - uFermoFoto, 0.0);
+    vec2 qui = vec2((uFoto.x + aPosto.x * uFoto.z + 1.0) * 0.5 * S.x, (1.0 - uFoto.y + aPosto.y * uFoto.w) * 0.5 * S.y + salito);
+    qui += vec2((r2 - 0.5) * 24.0 * q, -18.0 * sin(PI * q));
+    vec2 a = vec2((uCosa.x + aCosa.x * uCosa.z + 1.0) * 0.5 * S.x, (1.0 - uCosa.y + aCosa.y * uCosa.w) * 0.5 * S.y + salito);
+    float arrivo = uArrivo2.x + uArrivo2.y * (aCosa.y * 0.95 + 0.05 * r4);
+    float k = clamp((uSceso - libero) / max(arrivo - libero, 1.0), 0.0, 1.0);
+    float kx = smoothstep(0.55, 1.0, k);
+    vec2 punto = vec2(mix(qui.x, a.x, kx), mix(qui.y, a.y, k * k * (2.0 - k)));
+    vec2 tratto = a - qui;
+    punto += normalize(vec2(-tratto.y, tratto.x) + 1e-5) * 44.0 * sin(kx * PI) * sin(kx * PI * 3.0 + r2 * 0.8);
+    punto.y -= salito;
+    float km = smoothstep(0.75, 1.0, k);
+    gl_Position = vec4(punto.x / S.x * 2.0 - 1.0, 1.0 - punto.y / S.y * 2.0, 0.0, 1.0);
+    gl_PointSize = mix(uDimFoto, uDimCosa, km) * (1.0 + lampo * 1.2);
+    // Partono con il colore della foto e prendono quello dell'animazione; la linea li accende di bianco
+    vColore = mix(mix(aColore, aColoreCosa, km), vec3(1.0), lampo * 0.6);
+    vMorph = 1.0;
+    vA = 0.75;
+  }
+  vA *= (1.0 - uSpegni * (1.0 - vivo)) * (1.0 - uSpegni2);
 }
 `;
 
@@ -133,6 +236,8 @@ varying float vGlint;
 varying float vLens;
 varying float vScatter;
 varying float vViola;
+varying vec3 vColore;
+varying float vMorph;
 
 void main() {
   float r = length(gl_PointCoord - 0.5);
@@ -142,7 +247,7 @@ void main() {
   ink = mix(ink, uBlue, vLens * 0.6);
   ink = mix(ink, uBlue, vGlint * 0.7);
   ink = mix(ink, uBlue, max(vScatter * 0.5, vViola * 0.8));
-  gl_FragColor = vec4(ink * vB, a);
+  gl_FragColor = vec4(mix(ink * vB, vColore, vMorph), a);
 }
 `;
 

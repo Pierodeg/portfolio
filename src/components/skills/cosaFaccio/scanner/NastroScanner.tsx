@@ -171,9 +171,7 @@ export default function NastroScanner() {
     let frame = 0;
     let ultimo = performance.now();
     let t = 0;
-    const loop = (ora: number) => {
-      const dt = Math.min(0.05, (ora - ultimo) / 1000);
-      ultimo = ora;
+    const passo = (dt: number) => {
       t += dt;
       rallenta += ((sopra ? 1 : 0) - rallenta) * (1 - Math.exp(-4 * dt));
       if (!trascina) {
@@ -249,8 +247,14 @@ export default function NastroScanner() {
         mostrato += (bersaglio - mostrato) * Math.min(1, dt * 14);
         if (numeroRef.current) numeroRef.current.textContent = String(Math.round(mostrato));
       }
+    };
+    const loop = (ora: number) => {
+      passo(Math.min(0.05, (ora - ultimo) / 1000));
+      ultimo = ora;
       frame = requestAnimationFrame(loop);
     };
+    // Primo fotogramma subito, anche fuori dallo schermo: le card hanno già la loro posizione iniziale
+    passo(0);
 
     const avvia = () => {
       if (frame) return;

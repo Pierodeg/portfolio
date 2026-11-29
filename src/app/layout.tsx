@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, Tektur } from "next/font/google";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import ScorrimentoMorbido from "@/components/scorrimento/ScorrimentoMorbido";
 import SfondoNotte from "@/components/sfondo/SfondoNotte";
 import { sito } from "@/content/sito";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${tektur.variable} h-full antialiased`}
     >
       <body data-tone="dark" className="min-h-full bg-surface text-fg">
+        <ScorrimentoMorbido />
         <SfondoNotte />
         <Navbar nome={sito.hero.nome} logo={sito.hero.logo} links={links} />
         {children}

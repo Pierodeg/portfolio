@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { scorriA } from "@/components/scorrimento/scorrimento";
 import EtichettaCifrata from "@/components/testi/EtichettaCifrata";
 import type { CardNastro } from "./scenaNastro";
 
@@ -65,7 +66,7 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
     const t = trackRef.current;
     if (!t) return;
     const fine = t.getBoundingClientRect().top + window.scrollY + t.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: fine, behavior: "smooth" });
+    scorriA(fine);
   };
 
   return (

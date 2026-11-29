@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { DatiPunti } from "./decodifica";
+import { puntiDaAnimazione, puntiDallaFoto } from "./fotoPunti";
 import { SCIA, bustoFragment, bustoVertex, luceFragment, luceVertex } from "./shader";
 
 const NOTTE = 0x0b0b10;
@@ -24,6 +25,10 @@ type Opzioni = {
   onPronto: () => void;
   /** Uscita dell'hero allo scroll, da 0 (in cima) a 1 (hero uscito), a ogni fotogramma */
   onProgresso: (p: number) => void;
+  /** Foto di Chi sono (con data-foto-busto = file da leggere): scorrendo i punti vanno a comporla */
+  foto: HTMLImageElement | null;
+  /** Prima animazione di Cosa faccio (data-traguardo-foto): scorrendo ancora i punti lasciano la foto e vanno a comporla */
+  cosa: HTMLElement | null;
 };
 
 const materiale = (vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
@@ -37,7 +42,7 @@ const materiale = (vertexShader: string, fragmentShader: string, uniforms: Recor
   });
 
 /**
- * Crea la scena del busto dentro `stage` (schermo + fascia sfumata sotto);
+ * Crea la scena del busto per `stage` (schermo + fascia sotto);
  * `cornice` è la parte alta grande come lo schermo, su cui si inquadra il busto;
  * `area` riceve gli eventi del puntatore, `sezione` è l'hero da cui si calcola la transizione allo scroll
  */
@@ -47,14 +52,15 @@ export function creaScena(
   area: HTMLElement,
   sezione: HTMLElement,
   dati: DatiPunti,
-  { ridotto, onPronto, onProgresso }: Opzioni,
+  { ridotto, onPronto, onProgresso, foto, cosa }: Opzioni,
 ) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  // Trasparente: sotto si vede lo sfondo del sito
+  // Trasparente: sotto si vede lo sfondo del sito. Fisso e grande come lo schermo, così i punti
+  // possono uscire dall'hero e raggiungere la foto; l'inquadratura segue la posizione di `stage`
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(dpr);
   renderer.setClearColor(NOTTE, 0);
-  renderer.domElement.style.cssText = "display:block;width:100%;height:100%";
+  renderer.domElement.style.cssText = "position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0";
   stage.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -68,6 +74,16 @@ export function creaScena(
   geoBusto.setAttribute("aRand", new THREE.BufferAttribute(Float32Array.from({ length: n }, Math.random), 1));
   geoBusto.setAttribute("aShade", new THREE.BufferAttribute(dati.ombre, 2));
   geoBusto.setAttribute("aPart", new THREE.BufferAttribute(dati.parti, 1));
+  // Posto e colore di ogni punto sulla foto: si riempiono quando la foto è letta
+  const attrPosto = new THREE.BufferAttribute(new Float32Array(n * 2), 2);
+  const attrColore = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+  geoBusto.setAttribute("aPosto", attrPosto);
+  geoBusto.setAttribute("aColore", attrColore);
+  // Posto e colore sull'animazione di Cosa faccio, per il secondo tratto
+  const attrCosa = new THREE.BufferAttribute(new Float32Array(n * 2), 2);
+  const attrColoreCosa = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+  geoBusto.setAttribute("aCosa", attrCosa);
+  geoBusto.setAttribute("aColoreCosa", attrColoreCosa);
   const u = {
     uTime: { value: 0 },
     uAssemble: { value: ridotto ? 1 : 0 },
@@ -87,7 +103,41 @@ export function creaScena(
     uInk: { value: INCHIOSTRO },
     uBlue: { value: VIOLA },
     uCream: { value: CREMA },
+    // Riporta la y dello schermo a quella del vecchio canvas (schermo + fascia), dove i punti svanivano
+    uFascia: { value: new THREE.Vector2(1, 0) },
+    // Passaggio dal busto alla foto (con la foto pronta, uFlusso = 1): rettangolo della foto
+    // (sinistra, alto, larghezza, altezza) in coordinate dello schermo da -1 a 1, misura dei punti arrivati e spegnimento finale
+    uFlusso: { value: 0 },
+    uFoto: { value: new THREE.Vector4() },
+    uDimFoto: { value: 1 },
+    uSpegni: { value: 0 },
+    // y più alta e più bassa del busto (si stacca dal basso) e misure dello schermo in pixel
+    uAltezze: { value: new THREE.Vector2(1, 0) },
+    uSchermo: { value: new THREE.Vector2(1, 1) },
+    // In px di scroll dall'inizio dell'hero: scroll attuale, scansione e arrivo (inizio, durata)
+    // e fine del tratto in cui l'hero resta fermo
+    uSceso: { value: 0 },
+    uStacco: { value: new THREE.Vector2() },
+    uArrivo: { value: new THREE.Vector2() },
+    uFermoHero: { value: 0 },
+    // Secondo tratto, dalla foto a Cosa faccio (uFlusso2 = 1): scansione e arrivo, fine della sosta di Chi sono,
+    // rettangolo dell'animazione, misura dei punti arrivati e spegnimento finale
+    uFlusso2: { value: 0 },
+    uStacco2: { value: new THREE.Vector2() },
+    uArrivo2: { value: new THREE.Vector2() },
+    uFermoFoto: { value: 0 },
+    uCosa: { value: new THREE.Vector4() },
+    uDimCosa: { value: 1 },
+    uSpegni2: { value: 0 },
+    uDpr: { value: dpr },
   };
+  let cimaBusto = -Infinity;
+  let fondoBusto = Infinity;
+  for (let i = 1; i < n * 3; i += 3) {
+    cimaBusto = Math.max(cimaBusto, dati.posizioni[i]);
+    fondoBusto = Math.min(fondoBusto, dati.posizioni[i]);
+  }
+  u.uAltezze.value.set(cimaBusto, fondoBusto);
   const matBusto = materiale(bustoVertex, bustoFragment, u);
   const busto = new THREE.Points(geoBusto, matBusto);
 
@@ -103,24 +153,37 @@ export function creaScena(
     scene.add(o);
   }
 
+  // Misure: larghezza e altezza dello schermo, altezza della cornice e della fascia sotto
+  let w = 0;
+  let schermo = 0;
+  let h = 0;
+  let banda = 0;
+  let cima = NaN;
+
+  // Si inquadra una vista alta cornice + 2 fasce (il busto parte dall'inquadratura normale e scende nella fascia)
+  // e se ne disegna la parte che in questo momento cade sullo schermo, data la posizione di `stage`
+  const inquadra = (top: number) => {
+    cima = top;
+    camera.setViewOffset(w, h + 2 * banda, 0, banda - top, w, schermo);
+    camera.updateProjectionMatrix();
+    u.uFascia.value.set(schermo / (h + banda), 1 - (schermo - 2 * top) / (h + banda));
+  };
+
   const resize = () => {
-    const w = stage.clientWidth;
-    const hTotale = stage.clientHeight;
-    const h = cornice.clientHeight || hTotale;
-    if (!w || !hTotale) return;
-    const banda = Math.max(0, hTotale - h);
-    renderer.setSize(w, hTotale, false);
+    w = renderer.domElement.clientWidth;
+    schermo = renderer.domElement.clientHeight;
+    h = cornice.clientHeight || schermo;
+    if (!w || !schermo) return;
+    banda = Math.max(0, stage.clientHeight - h);
+    renderer.setSize(w, schermo, false);
     // Vista alta 4,7 unità sullo schermo, o più larga se è stretto
     const dist = Math.max(2.35 / TAN15, 1.7 / (TAN15 * (w / h)));
-    // Il canvas è più alto dello schermo: si inquadra una vista più grande e se ne disegna
-    // la parte che parte dall'inquadratura normale e prosegue in basso nella fascia
     const hVirtuale = h + 2 * banda;
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan((TAN15 * hVirtuale) / h));
     camera.aspect = w / hVirtuale;
-    camera.setViewOffset(w, hVirtuale, 0, banda, w, h + banda);
     camera.position.set(0, -0.15, dist);
     camera.lookAt(TARGET);
-    camera.updateProjectionMatrix();
+    inquadra(stage.getBoundingClientRect().top);
     // L'anello WebGL coincide con l'anello SVG del loader (raggio 92 px)
     u.uRingRadius.value = 92 * ((2 * dist * TAN15) / h);
     u.uCamPos.value.copy(camera.position);
@@ -133,8 +196,7 @@ export function creaScena(
   let puntatore = false;
   let ultimoTocco = 0;
   const onMove = (e: PointerEvent) => {
-    const r = area.getBoundingClientRect();
-    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ndc.set((e.clientX / w) * 2 - 1, -(e.clientY / schermo) * 2 + 1);
     puntatore = true;
     ultimoTocco = e.pointerType === "mouse" ? 0 : performance.now();
   };
@@ -159,6 +221,96 @@ export function creaScena(
   let pronto = false;
   let luceOn = ridotto ? 1 : 0;
 
+  // Primo tratto: la scansione smonta il busto dalle spalle ai capelli e i punti compongono la foto dalla testa ai piedi
+  // mentre Chi sono è ferma; poi compare la foto vera. Secondo tratto: verso la fine della sosta la stessa scansione
+  // smonta la foto e i punti compongono, dall'alto in basso, la prima animazione di Cosa faccio
+  let fotoPronta = false;
+  let cosaPronta = false;
+  let arrivate = false;
+  let chiuso = false;
+  const sosta = foto?.closest<HTMLElement>("[data-sosta]") ?? null;
+  const traccia = cosa?.closest<HTMLElement>("[data-traccia-cosa]") ?? null;
+  const vola = (img: HTMLImageElement, sceso: number, altezzaHero: number) => {
+    const griglia = sosta?.firstElementChild;
+    const r = img.getBoundingClientRect();
+    if (!r.height || !sosta || !griglia) return;
+    // Misure in px di scroll: la griglia è sticky, quindi la posizione nella pagina si prende dal contenitore
+    const g = griglia.getBoundingClientRect();
+    const s = sosta.getBoundingClientRect();
+    const fotoPagina = s.top + sceso + r.top - g.top;
+    const inizioSosta = s.top + sceso - (parseFloat(getComputedStyle(griglia).top) || 0);
+    const fineSosta = inizioSosta + s.height - g.height;
+    const arrivo = fotoPagina - 0.85 * schermo;
+    const durata = Math.max(1, inizioSosta + 0.62 * schermo - arrivo);
+    const q = (sceso - arrivo) / durata;
+    u.uSceso.value = sceso;
+    u.uStacco.value.set(0.11 * altezzaHero, 0.36 * altezzaHero);
+    u.uArrivo.value.set(arrivo, durata);
+    u.uFermoHero.value = altezzaHero - stage.clientHeight;
+    u.uFoto.value.set((r.left / w) * 2 - 1, 1 - (r.top / schermo) * 2, (r.width / w) * 2, (r.height / schermo) * 2);
+    u.uDimFoto.value = 2.2 * Math.sqrt((r.width * r.height) / n) * dpr;
+    u.uSchermo.value.set(w, schermo);
+    u.uSpegni.value = sm(1, 1.08, q);
+    img.style.opacity = String(sm(0.96, 1.04, q));
+
+    if (!cosaPronta || !cosa || !traccia) return;
+    // Dopo un tratto con la foto completa, la foto vera sparisce sotto la linea della scansione (dalle spalle ai capelli)
+    const stacco2 = inizioSosta + 1.3 * schermo;
+    const lungo2 = 0.45 * schermo;
+    const smontata = Math.min(1, Math.max(0, (sceso - stacco2) / lungo2));
+    img.style.clipPath = smontata > 0 ? `inset(0 0 ${smontata * 100}% 0)` : "";
+    // Il palco di Cosa faccio è sticky nella sua traccia: l'animazione è al suo posto quando la traccia arriva in cima
+    const b = cosa.getBoundingClientRect();
+    const tr = traccia.getBoundingClientRect();
+    const palco = Math.min(Math.max(tr.top, 0), tr.top + tr.height - schermo);
+    const tracciaPagina = tr.top + sceso;
+    const arrivo2 = tracciaPagina + b.top - palco - 0.85 * schermo;
+    const durata2 = Math.max(1, tracciaPagina + 0.4 * schermo - arrivo2);
+    const q2 = (sceso - arrivo2) / durata2;
+    u.uStacco2.value.set(stacco2, lungo2);
+    u.uArrivo2.value.set(arrivo2, durata2);
+    u.uFermoFoto.value = fineSosta;
+    u.uCosa.value.set((b.left / w) * 2 - 1, 1 - (b.top / schermo) * 2, (b.width / w) * 2, (b.height / schermo) * 2);
+    u.uDimCosa.value = 2 * dpr;
+    u.uSpegni2.value = sm(1, 1.08, q2);
+    // Arrivati tutti, Cosa faccio mostra l'animazione vera (e la nasconde se si torna su)
+    if (q2 >= 0.98 !== arrivate) {
+      arrivate = !arrivate;
+      cosa.dataset.arrivate = arrivate ? "1" : "0";
+      cosa.dispatchEvent(new Event("particelle"));
+    }
+  };
+  if (foto?.dataset.fotoBusto && sosta && !ridotto) {
+    puntiDallaFoto(foto.dataset.fotoBusto, dati.posizioni, n)
+      .then((punti) => {
+        if (!punti) return;
+        (attrPosto.array as Float32Array).set(punti.posto);
+        (attrColore.array as Float32Array).set(punti.colore);
+        attrPosto.needsUpdate = true;
+        attrColore.needsUpdate = true;
+        fotoPronta = true;
+        u.uFlusso.value = 1;
+        sosta.dataset.sosta = "on";
+        if (!cosa || !traccia) return;
+        // Cosa faccio fa ripartire la sua animazione e avvisa quando si può leggere; senza risposta il secondo tratto non c'è
+        const onPronte = () => {
+          if (chiuso) return;
+          const meta = puntiDaAnimazione(cosa, punti.posto, n);
+          if (!meta) return;
+          (attrCosa.array as Float32Array).set(meta.arrivo);
+          (attrColoreCosa.array as Float32Array).set(meta.colore);
+          attrCosa.needsUpdate = true;
+          attrColoreCosa.needsUpdate = true;
+          cosaPronta = true;
+          u.uFlusso2.value = 1;
+          cosa.dataset.particelle = "on";
+        };
+        cosa.addEventListener("particelle-pronte", onPronte, { once: true });
+        cosa.dispatchEvent(new Event("particelle-campiona"));
+      })
+      .catch((err) => console.error(err));
+  }
+
   const tick = (now: number) => {
     const dt = Math.min(0.05, (now - ultimo) / 1000);
     ultimo = now;
@@ -181,10 +333,15 @@ export function creaScena(
     const p = r.height > 0 ? Math.min(1, Math.max(0, -r.top / r.height)) : 0;
     const dissolve = sm(0.03, 0.5, p);
     const fine = sm(0.5, 0.9, p);
-    u.uDissolve.value = dissolve;
-    u.uFine.value = fine;
+    // Con la foto pronta il busto non si scioglie né svanisce: si stacca e va a comporre la foto
+    u.uDissolve.value = fotoPronta ? 0 : dissolve;
+    u.uFine.value = fotoPronta ? 0 : fine;
     uLuce.uOn.value = luceOn * (1 - dissolve);
     onProgresso(p);
+
+    const top = stage.getBoundingClientRect().top;
+    if (top !== cima) inquadra(top);
+    if (fotoPronta && foto) vola(foto, -r.top, r.height);
 
     // Fascia di luce, una volta sola
     if (!ridotto && t >= 2.34 && t <= 4.54) {
@@ -223,7 +380,9 @@ export function creaScena(
       }
     }
 
-    renderer.render(scene, camera);
+    // Con l'animazione di Cosa faccio composta non resta nulla da disegnare
+    if (u.uSpegni2.value >= 1) renderer.clear();
+    else renderer.render(scene, camera);
     frame = requestAnimationFrame(tick);
   };
 
@@ -235,17 +394,39 @@ export function creaScena(
   const ferma = () => {
     cancelAnimationFrame(frame);
     frame = 0;
+    // Il canvas è fisso: senza pulirlo resterebbe sopra le altre sezioni l'ultimo fotogramma
+    renderer.clear();
   };
 
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(stage);
-  // Fuori dallo schermo la scena non disegna
-  const viewObserver = new IntersectionObserver(([entry]) => (entry.isIntersecting ? avvia() : ferma()));
-  viewObserver.observe(stage);
+  resizeObserver.observe(renderer.domElement);
+  // Disegna solo mentre si vede l'hero, Chi sono (con la sua sosta) o Cosa faccio
+  const visibili = new Set<Element>();
+  const viewObserver = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) visibili.add(e.target);
+      else visibili.delete(e.target);
+    }
+    if (visibili.size) avvia();
+    else ferma();
+  });
+  for (const el of [stage, sosta ?? foto, traccia]) if (el) viewObserver.observe(el);
 
   return {
     dispose() {
+      chiuso = true;
       ferma();
+      if (foto) {
+        foto.style.opacity = "";
+        foto.style.clipPath = "";
+      }
+      if (sosta) sosta.dataset.sosta = "off";
+      if (cosa) {
+        delete cosa.dataset.particelle;
+        delete cosa.dataset.arrivate;
+        cosa.dispatchEvent(new Event("particelle"));
+      }
       resizeObserver.disconnect();
       viewObserver.disconnect();
       area.removeEventListener("pointermove", onMove);
