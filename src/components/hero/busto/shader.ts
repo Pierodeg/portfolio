@@ -219,7 +219,8 @@ void main() {
     // Partono con il colore della foto e prendono quello dell'animazione; la linea li accende di bianco
     vColore = mix(mix(aColore, aColoreCosa, km), vec3(1.0), lampo * 0.6);
     vMorph = 1.0;
-    vA = 0.75;
+    // Atterrato, il punto si scioglie nell'animazione vera che si scopre dietro di lui
+    vA = 0.75 * (1.0 - smoothstep(0.0, 0.08 * uArrivo2.y, uSceso - arrivo));
   }
   vA *= (1.0 - uSpegni * (1.0 - vivo)) * (1.0 - uSpegni2);
 }

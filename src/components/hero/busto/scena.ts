@@ -227,7 +227,10 @@ export function creaScena(
   let fotoPronta = false;
   let cosaPronta = false;
   let arrivate = false;
-  let arrivoOra = 0;
+  let completa = false;
+  let completaOra = 0;
+  let ultimaRivela = -1;
+  let leggiCosa: (() => boolean) | null = null;
   let chiuso = false;
   const sosta = foto?.closest<HTMLElement>("[data-sosta]") ?? null;
   const traccia = cosa?.closest<HTMLElement>("[data-traccia-cosa]") ?? null;
@@ -273,15 +276,29 @@ export function creaScena(
     u.uFermoFoto.value = fineSosta;
     u.uCosa.value.set((b.left / w) * 2 - 1, 1 - (b.top / schermo) * 2, (b.width / w) * 2, (b.height / schermo) * 2);
     u.uDimCosa.value = 2 * dpr;
-    // Arrivati tutti, Cosa faccio mostra l'animazione vera (e la nasconde se si torna su)
-    if (q2 >= 0.98 !== arrivate) {
+    // L'animazione vera si scopre dall'alto poco dopo il passaggio dei punti, che lì si sciolgono (--rivela da 0 a 1).
+    // La riga v atterra con q2 tra 0.95v e 0.95v + 0.05
+    const rivela = Math.min(1, Math.max(0, (q2 - 0.09) / 0.95));
+    if (rivela !== ultimaRivela) {
+      ultimaRivela = rivela;
+      cosa.style.setProperty("--rivela", String(rivela));
+      // Finché non è scoperta tutta resta ferma nella posa disegnata dai punti
+      cosa.dataset.comparsa = rivela < 1 ? "1" : "0";
+    }
+    // Appena inizia a scoprirsi, Cosa faccio mostra l'animazione vera (e la nasconde se si torna su)
+    if (rivela > 0 !== arrivate) {
       arrivate = !arrivate;
-      arrivoOra = t;
       cosa.dataset.arrivate = arrivate ? "1" : "0";
       cosa.dispatchEvent(new Event("particelle"));
     }
-    // I punti sono una foto ferma dell'animazione, che invece continua: svaniscono da soli mentre lei compare
-    u.uSpegni2.value = Math.max(sm(1, 1.08, q2), arrivate ? sm(0.2, 0.8, t - arrivoOra) : 0);
+    // Scoperta tutta: i punti rimasti svaniscono da soli anche se non si scorre più.
+    // Tornando su l'animazione si è mossa: i punti rileggono la posa in cui si ferma
+    if (rivela >= 1 !== completa) {
+      completa = !completa;
+      completaOra = t;
+      if (!completa) leggiCosa?.();
+    }
+    u.uSpegni2.value = Math.max(sm(1, 1.08, q2), completa ? sm(0.2, 0.8, t - completaOra) : 0);
   };
   if (foto?.dataset.fotoBusto && sosta && !ridotto) {
     puntiDallaFoto(foto.dataset.fotoBusto, dati.posizioni, n)
@@ -295,15 +312,19 @@ export function creaScena(
         u.uFlusso.value = 1;
         sosta.dataset.sosta = "on";
         if (!cosa || !traccia) return;
-        // Cosa faccio fa ripartire la sua animazione e avvisa quando si può leggere; senza risposta il secondo tratto non c'è
-        const onPronte = () => {
-          if (chiuso) return;
+        // I punti prendono la posa che l'animazione ha in questo momento
+        leggiCosa = () => {
           const meta = puntiDaAnimazione(cosa, punti.posto, n);
-          if (!meta) return;
+          if (!meta) return false;
           (attrCosa.array as Float32Array).set(meta.arrivo);
           (attrColoreCosa.array as Float32Array).set(meta.colore);
           attrCosa.needsUpdate = true;
           attrColoreCosa.needsUpdate = true;
+          return true;
+        };
+        // Cosa faccio fa ripartire la sua animazione e avvisa quando si può leggere; senza risposta il secondo tratto non c'è
+        const onPronte = () => {
+          if (chiuso || !leggiCosa?.()) return;
           cosaPronta = true;
           u.uFlusso2.value = 1;
           cosa.dataset.particelle = "on";
@@ -428,6 +449,8 @@ export function creaScena(
       if (cosa) {
         delete cosa.dataset.particelle;
         delete cosa.dataset.arrivate;
+        delete cosa.dataset.comparsa;
+        cosa.style.removeProperty("--rivela");
         cosa.dispatchEvent(new Event("particelle"));
       }
       resizeObserver.disconnect();

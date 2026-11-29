@@ -4,13 +4,30 @@ import { campionaDom } from "@/components/skills/cosaFaccio/campionaDom";
 const LATO = 260;
 const RIGHE = 140;
 
-// Indici ordinati per fasce (riga) e, dentro ogni fascia, da sinistra a destra (colonna)
+// Indici ordinati per fasce (riga) e, dentro ogni fascia, da sinistra a destra (colonna).
+// Valore e indice stanno in un solo numero: l'ordinamento numerico nativo è molto più veloce di uno con confronto
+const BIT = 2 ** 20;
+const SCALA = 1e5;
+const chiave = (v: number, i: number) => Math.floor(v * SCALA) * BIT + i;
+const indice = (k: number) => ((k % BIT) + BIT) % BIT;
 const ordina = (n: number, riga: (i: number) => number, colonna: (i: number) => number) => {
-  const idx = Uint32Array.from({ length: n }, (_, i) => i).sort((a, b) => riga(a) - riga(b));
+  const chiavi = new Float64Array(n);
+  for (let i = 0; i < n; i++) chiavi[i] = chiave(riga(i), i);
+  chiavi.sort();
+  const idx = Uint32Array.from(chiavi, indice);
   const passo = Math.ceil(n / RIGHE);
-  for (let s = 0; s < n; s += passo) idx.subarray(s, Math.min(n, s + passo)).sort((a, b) => colonna(a) - colonna(b));
+  const fascia = new Float64Array(passo);
+  for (let s = 0; s < n; s += passo) {
+    const quanti = Math.min(n, s + passo) - s;
+    const f = fascia.subarray(0, quanti);
+    for (let j = 0; j < quanti; j++) f[j] = chiave(colonna(idx[s + j]), idx[s + j]);
+    f.sort();
+    for (let j = 0; j < quanti; j++) idx[s + j] = indice(f[j]);
+  }
   return idx;
 };
+// L'ordine dei punti della foto non cambia: si calcola una volta sola
+const ordineFoto = new WeakMap<Float32Array, Uint32Array>();
 
 /**
  * Distribuisce gli n punti del busto sulla foto: per ognuno un posto (u, v da 0 a 1, v verso il basso)
@@ -80,7 +97,11 @@ export function puntiDaAnimazione(box: HTMLElement, posto: Float32Array, n: numb
   if (!r.width || !r.height) return null;
   const campione = campionaDom(box, r, n, true);
   if (campione.x.length < n) return null;
-  const foto = ordina(n, (i) => -posto[i * 2 + 1], (i) => posto[i * 2]);
+  let foto = ordineFoto.get(posto);
+  if (!foto) {
+    foto = ordina(n, (i) => -posto[i * 2 + 1], (i) => posto[i * 2]);
+    ordineFoto.set(posto, foto);
+  }
   const meta = ordina(n, (i) => campione.y[i], (i) => campione.x[i]);
   const arrivo = new Float32Array(n * 2);
   const colore = new Float32Array(n * 3);

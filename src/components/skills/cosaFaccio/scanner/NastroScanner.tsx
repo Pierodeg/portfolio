@@ -174,7 +174,9 @@ export default function NastroScanner() {
     const passo = (dt: number) => {
       t += dt;
       rallenta += ((sopra ? 1 : 0) - rallenta) * (1 - Math.exp(-4 * dt));
-      if (!trascina) {
+      // Mentre i punti della foto lo scoprono (data-comparsa) resta fermo nella posa che hanno disegnato
+      const fermo = nastro.closest('[data-comparsa="1"]') !== null;
+      if (!trascina && !fermo) {
         vel += (auto * (1 - 0.65 * rallenta) - vel) * (1 - Math.exp(-2.2 * dt));
         off += vel * dt;
       }

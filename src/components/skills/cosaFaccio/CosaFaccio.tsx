@@ -24,6 +24,8 @@ const ANIMAZIONI: Record<string, () => ReactNode> = {
   automazioni: () => <AutomationAnimation />,
 };
 const MOBILE = 760;
+// Visibile dall'alto fino a --rivela, con un bordo sfumato del 6%; a 1 si vede tutta
+const SCOPRI = "linear-gradient(#000 calc(var(--rivela) * 106% - 6%), transparent calc(var(--rivela) * 106%))";
 // Dove si trova chi scorre: sopra la sezione, su uno dei servizi, oltre la fine
 type Stato = "sopra" | "sotto" | number;
 
@@ -57,14 +59,12 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
     const campiona = (ingressi: boolean) => campionaDom(box, canvas.getBoundingClientRect(), n, ingressi);
     let stato: Stato = "sopra";
     // Con i punti della foto di Chi sono (data-particelle="on", li muove la scena del busto) il primo servizio non si
-    // costruisce da sé: compare quando arrivano (data-arrivate) e, risalendo, sono loro a tornare alla foto.
-    // Ripartendo da capo quando compare, l'animazione coincide con quella letta dalla scena (particelle-campiona)
+    // costruisce da sé: si scopre mentre arrivano (data-arrivate) e, risalendo, sono loro a tornare alla foto.
+    // Finché non è scoperto tutto il nastro resta fermo (data-comparsa): coincide con quello letto dalla scena
     const conFoto = () => box.dataset.particelle === "on";
     const arrivate = () => box.dataset.arrivate === "1";
     const onParticelle = () => {
-      if (stato !== 0 || !conFoto()) return;
-      if (arrivate()) setGiro((g) => g + 1);
-      setNitida(arrivate());
+      if (stato === 0 && conFoto()) setNitida(arrivate());
     };
     const onCampiona = () => {
       if (stato !== "sopra" && stato !== 0) return;
@@ -87,8 +87,8 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
       dopoGiro.current = null;
       if (typeof nuovo !== "number") return;
       setMostrato(nuovo);
+      // Dalla foto non si rimonta: il nastro è fermo nella posa che i punti stanno disegnando
       if (daFoto) {
-        setGiro((g) => g + 1);
         setNitida(arrivate());
         return;
       }
@@ -177,8 +177,14 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
 
           <div className="absolute top-1/2 right-[7vw] w-[min(52vw,calc(76svh*1.4))] -translate-y-1/2 max-[760px]:static max-[760px]:w-full max-[760px]:translate-y-0">
             {/* Riappare in dissolvenza ma sparisce di colpo: al suo posto restano le particelle.
-                È anche il traguardo dei punti della foto di Chi sono (data-traguardo-foto) */}
-            <div ref={boxRef} data-traguardo-foto style={{ opacity: nitida ? 1 : 0, transition: nitida ? "opacity 500ms" : "none" }}>
+                È anche il traguardo dei punti della foto di Chi sono (data-traguardo-foto): mentre arrivano,
+                la scena del busto la scopre dall'alto con --rivela */}
+            <div
+              ref={boxRef}
+              data-traguardo-foto
+              className="[--rivela:1]"
+              style={{ opacity: nitida ? 1 : 0, transition: nitida ? "opacity 500ms" : "none", maskImage: SCOPRI }}
+            >
               <div key={giro}>{animazione}</div>
             </div>
           </div>
