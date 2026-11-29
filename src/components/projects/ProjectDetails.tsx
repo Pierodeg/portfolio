@@ -15,8 +15,8 @@ export default async function ProjectDetails({ params }: Props) {
 
   const testi = sito.sezioni.progetti.dettaglio;
   const { cattura } = progetto;
-  // Il segnaposto serve solo se non c'è nessuna immagine da mostrare
-  const immagini = progetto.immagini.length > 0 || cattura ? progetto.immagini : [undefined];
+  // Con la cattura la copertina (prima immagine) sarebbe un doppione; il segnaposto serve solo senza immagini
+  const immagini = cattura ? progetto.immagini.slice(1) : progetto.immagini.length > 0 ? progetto.immagini : [undefined];
   const link = progetto.interno ? undefined : progetto.sito;
   const meta = [progetto.tipo, progetto.anno, progetto.interno && testi.interno].filter(Boolean);
   const caso = [
