@@ -38,6 +38,9 @@ const RIB_B = 0.63;
 const NASTRO_MIN = 8;
 // Fine della sezione rispetto ai tempi qui sopra: va con l'altezza del track in NastroProgetti (100svh + 500svh × FINE)
 const FINE = 0.8;
+// Sotto questa larghezza (come max-[760px] di NastroProgetti) la camera si avvicina al nastro di questo fattore
+const MOBILE = 760;
+const ZOOM_TELEFONO = 0.7;
 
 const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,radius;varying vec2 vUv;
@@ -210,11 +213,14 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(W, H, false);
     camera.aspect = asp;
-    // Sotto il 16:9 si ricalcola il campo visivo: la larghezza resta fissa e il nastro non si schiaccia
-    camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
+    // Sotto il 16:9 si ricalcola il campo visivo: la larghezza resta fissa e il nastro non si schiaccia.
+    // Sul telefono la camera si avvicina: card più grandi, il nastro esce un po' dai lati
+    const larghezzaVista = 0.561 * (W < MOBILE ? ZOOM_TELEFONO : 1);
+    camera.fov = asp < 16 / 9 ? (Math.atan(larghezzaVista / asp) * 360) / Math.PI : FOV;
     camera.updateProjectionMatrix();
     tanH = Math.tan((camera.fov * Math.PI) / 360);
-    cols = asp < 0.9 ? 2 : 3;
+    // Su schermi stretti una colonna finché i progetti sono al massimo 3
+    cols = asp < 0.9 ? (nGriglia <= 3 ? 1 : 2) : 3;
     rows = Math.ceil(nGriglia / cols);
     // Il titolo deve uscire del tutto: 76vw come nel prompt, di più se il titolo è più largo dello schermo
     const larghezza = Math.max(el.l1.firstElementChild?.clientWidth ?? 0, el.l2.firstElementChild?.clientWidth ?? 0);
@@ -223,10 +229,12 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
   function grid(i: number) {
     const vh = 2 * GZ * tanH;
     const vw = vh * asp;
-    const gw = vw * (cols === 3 ? 0.74 : 0.88);
+    const ca = CARD_W / CARD_H;
+    // In una colonna le card sono larghe al massimo l'88% e tutte le righe stanno nel 72% dell'altezza
+    const gw = cols === 1 ? Math.min(vw * 0.88, (0.72 * vh) / (rows / ca + 0.017 * 1.6 * (rows - 1))) : vw * (cols === 3 ? 0.74 : 0.88);
     const gap = gw * 0.017;
     const cw = (gw - gap * (cols - 1)) / cols;
-    const ch = cw / (CARD_W / CARD_H);
+    const ch = cw / ca;
     const gh = ch * rows + gap * 1.6 * (rows - 1);
     const c = i % cols;
     const r = Math.floor(i / cols);

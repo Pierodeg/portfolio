@@ -14,16 +14,17 @@ type Props = { testi: (typeof sito)["sezioni"]["chiSono"] };
 export default function ChiSono({ testi }: Props) {
   const { foto } = testi;
 
+  // Su mobile il margine negativo accorcia lo spazio verso Cosa faccio
   return (
-    <div data-sosta="off" className="group relative z-[1]">
-      <div className="sticky top-24 grid items-center gap-10 md:top-[max(6rem,calc(60svh-15rem))] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
-        <Reveal className="mx-auto w-full max-w-72 md:max-w-none">
+    <div data-sosta="off" className="group relative z-[1] max-md:-mb-12">
+      <div className="sticky top-20 grid items-center gap-6 md:top-[max(6rem,calc(60svh-15rem))] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
+        <Reveal className="mx-auto w-full max-w-56 md:max-w-none">
           <Image
             src={foto.src}
             alt={foto.alt}
             width={foto.larghezza}
             height={foto.altezza}
-            sizes="(min-width: 768px) 380px, 288px"
+            sizes="(min-width: 768px) 380px, 224px"
             className="h-auto w-full"
             data-foto-busto={foto.src}
           />
@@ -33,7 +34,8 @@ export default function ChiSono({ testi }: Props) {
           <Esperienza testi={testi.esperienza} />
         </div>
       </div>
-      <div aria-hidden="true" className="h-0 group-data-[sosta=on]:h-[185svh]" />
+      {/* Su mobile la sosta è più corta: la foto si compone e si smonta, poi si scorre liberi */}
+      <div aria-hidden="true" className="h-0 group-data-[sosta=on]:h-[100svh] md:group-data-[sosta=on]:h-[185svh]" />
     </div>
   );
 }

@@ -19,6 +19,8 @@ const sm = (a: number, b: number, v: number) => {
 const TARGET = new THREE.Vector3(0, -0.15, 0);
 const TAN15 = Math.tan(THREE.MathUtils.degToRad(15));
 const PIANO_LUCE = new THREE.Plane(new THREE.Vector3(0, 0, 1), -2.6);
+// Sotto questa larghezza (md di Chi sono) la foto si smonta prima e la corsa verso Cosa faccio parte più in basso
+const MOBILE = 768;
 
 type Opzioni = {
   ridotto: boolean;
@@ -259,12 +261,11 @@ export function creaScena(
     img.style.opacity = String(sm(0.96, 1.04, q));
 
     if (!cosaPronta || !cosa || !traccia) return;
-    // Dopo un tratto con la foto completa, la foto vera sparisce sotto la linea della scansione (dalle spalle ai capelli)
-    const stacco2 = inizioSosta + 1.3 * schermo;
+    const mobile = w < MOBILE;
+    // Dopo un tratto con la foto completa, la foto vera sparisce sotto la linea della scansione (dalle spalle ai capelli).
+    // Su mobile la sosta è più corta: la linea parte poco dopo che la foto si è composta
+    const stacco2 = inizioSosta + (mobile ? 0.7 : 1.3) * schermo;
     const lungo2 = 0.45 * schermo;
-    // Da qui (in px di scroll: l'hero parte da 0) Cosa faccio porta la pagina da sola fino al suo primo servizio
-    const fermata = String(Math.round(stacco2));
-    if (cosa.dataset.fermataFoto !== fermata) cosa.dataset.fermataFoto = fermata;
     const smontata = Math.min(1, Math.max(0, (sceso - stacco2) / lungo2));
     img.style.clipPath = smontata > 0 ? `inset(0 0 ${smontata * 100}% 0)` : "";
     // Il palco di Cosa faccio è sticky nella sua traccia: l'animazione è al suo posto quando la traccia arriva in cima
@@ -272,6 +273,10 @@ export function creaScena(
     const tr = traccia.getBoundingClientRect();
     const palco = Math.min(Math.max(tr.top, 0), tr.top + tr.height - schermo);
     const tracciaPagina = tr.top + sceso;
+    // Da qui (in px di scroll: l'hero parte da 0) Cosa faccio porta la pagina da sola fino al suo primo servizio.
+    // Su mobile oltre la foto si scorre liberi: si parte quando la sezione è al 40% dello schermo
+    const fermata = String(Math.round(mobile ? tracciaPagina - 0.4 * schermo : stacco2));
+    if (cosa.dataset.fermataFoto !== fermata) cosa.dataset.fermataFoto = fermata;
     const arrivo2 = tracciaPagina + b.top - palco - 0.85 * schermo;
     const durata2 = Math.max(1, tracciaPagina + 0.4 * schermo - arrivo2);
     const q2 = (sceso - arrivo2) / durata2;

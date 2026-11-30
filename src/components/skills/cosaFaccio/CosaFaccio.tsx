@@ -378,10 +378,10 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
   return (
     <>
       <div ref={trackRef} data-traccia-cosa className="h-[360svh] motion-reduce:hidden">
-        {/* Desktop: testo a sinistra e animazione a destra; telefono: in colonna, centrati */}
+        {/* Desktop: testo a sinistra e animazione a destra; telefono: in colonna, dall'alto sotto la barra, animazione a tutta larghezza */}
         <div
           ref={stageRef}
-          className="sticky top-0 h-svh overflow-hidden max-[760px]:flex max-[760px]:flex-col max-[760px]:justify-center max-[760px]:gap-8 max-[760px]:px-[6%] max-[760px]:pt-14"
+          className="sticky top-0 h-svh overflow-hidden max-[760px]:flex max-[760px]:flex-col max-[760px]:justify-start max-[760px]:gap-8 max-[760px]:px-[6%] max-[760px]:pt-24"
         >
           <div className="absolute top-1/2 left-[7vw] w-[31vw] -translate-y-1/2 max-[760px]:static max-[760px]:w-auto max-[760px]:translate-y-0">
             <EtichettaCifrata testo={testi.etichetta} />
@@ -408,7 +408,7 @@ export default function CosaFaccio({ competenze, testi, versioneStatica }: Props
             </ul>
           </div>
 
-          <div className="absolute top-1/2 right-[7vw] w-[min(52vw,calc(76svh*1.4))] -translate-y-1/2 max-[760px]:static max-[760px]:w-full max-[760px]:translate-y-0">
+          <div className="absolute top-1/2 right-[7vw] w-[min(52vw,calc(76svh*1.4))] -translate-y-1/2 max-[760px]:static max-[760px]:-mx-[6vw] max-[760px]:w-auto max-[760px]:translate-y-0">
             {/* Riappare in dissolvenza ma sparisce di colpo: al suo posto restano le particelle.
                 È anche il traguardo dei punti della foto di Chi sono (data-traguardo-foto): mentre arrivano,
                 la scena del busto la scopre dall'alto con --rivela */}
