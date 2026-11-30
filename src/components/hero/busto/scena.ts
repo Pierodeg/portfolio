@@ -60,7 +60,8 @@ export function creaScena(
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(dpr);
   renderer.setClearColor(NOTTE, 0);
-  renderer.domElement.style.cssText = "position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:0";
+  // 100lvh: copre anche lo spazio lasciato dalla barra del browser mobile quando si nasconde
+  renderer.domElement.style.cssText = "position:fixed;inset:0;width:100%;height:100lvh;display:block;pointer-events:none;z-index:0";
   stage.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();

@@ -93,7 +93,8 @@ export default function SfondoNotte() {
 
   return (
     <>
-      <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 h-full w-full" />
+      {/* h-lvh: copre anche lo spazio lasciato dalla barra del browser mobile quando si nasconde */}
+      <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 h-lvh w-full" />
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[80] opacity-5 invert" style={{ backgroundImage: GRANA }} />
     </>
   );

@@ -12,11 +12,15 @@ const DURATA = 1500;
 // Disegna le parole nella loro posizione reale (rispettando gli a capo) e ne ricava i punti
 function avviaParticelle(titolo: HTMLElement, canvas: HTMLCanvasElement, fine: () => void) {
   const box = titolo.getBoundingClientRect();
-  const w = Math.ceil(box.width + MARGINE * 2);
+  // Ai lati il margine si ferma al bordo dello schermo, così il canvas non allarga la pagina
+  const sinistra = Math.floor(Math.min(MARGINE, Math.max(0, box.left)));
+  const destra = Math.floor(Math.min(MARGINE, Math.max(0, document.documentElement.clientWidth - box.right)));
+  const w = Math.ceil(box.width + sinistra + destra);
   const h = Math.ceil(box.height + MARGINE * 2);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = w * dpr;
   canvas.height = h * dpr;
+  canvas.style.left = `${-sinistra}px`;
   canvas.style.width = `${w}px`;
   canvas.style.height = `${h}px`;
   const ctx = canvas.getContext("2d");
@@ -37,7 +41,7 @@ function avviaParticelle(titolo: HTMLElement, canvas: HTMLCanvasElement, fine: (
   for (const parola of titolo.querySelectorAll<HTMLElement>("[data-parola]")) {
     const r = parola.getBoundingClientRect();
     const testo = stile.textTransform === "uppercase" ? (parola.textContent ?? "").toUpperCase() : (parola.textContent ?? "");
-    o.fillText(testo, r.left - box.left + MARGINE, r.top - box.top + MARGINE + r.height / 2);
+    o.fillText(testo, r.left - box.left + sinistra, r.top - box.top + MARGINE + r.height / 2);
   }
 
   const pixel = o.getImageData(0, 0, w, h).data;
@@ -122,6 +126,12 @@ export default function TitoloParticelle({ testo, id, className = "" }: Props) {
         aria-hidden="true"
         className={`pointer-events-none absolute transition-opacity duration-500 ${formato ? "opacity-0" : "opacity-100"}`}
         style={{ left: -MARGINE, top: -MARGINE, width: 0, height: 0 }}
+        // Finita la dissolvenza non occupa più spazio
+        onTransitionEnd={(e) => {
+          if (!formato) return;
+          e.currentTarget.style.width = "0px";
+          e.currentTarget.style.height = "0px";
+        }}
       />
     </div>
   );

@@ -42,6 +42,11 @@ export default function Navbar({ nome, logo, links }: Props) {
   const trasparente = home && !scrolled && !open;
   const barraRef = useRef<HTMLDivElement>(null);
   const vetro = useVetroLiquido(barraRef, RAGGIO, !trasparente);
+  const ingresso = {
+    initial: { opacity: 0, y: 8 },
+    animate: entrata ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 },
+    transition: reduce ? { duration: 0 } : { duration: 0.5, delay: 0.25, ease: EASE },
+  };
 
   return (
     <motion.header
@@ -65,15 +70,14 @@ export default function Navbar({ nome, logo, links }: Props) {
           style={{ background: "linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 45%, transparent 60%)" }}
         />
         <div className="relative flex h-14 items-center justify-between gap-4 pr-2 pl-5 sm:pr-3">
-          <motion.div
-            className="flex items-center gap-4"
-            initial={{ opacity: 0, y: 8 }}
-            animate={entrata ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 }}
-            transition={reduce ? { duration: 0 } : { duration: 0.5, delay: 0.25, ease: EASE }}
-          >
+          <motion.div className="flex items-center gap-4" {...ingresso}>
             <Link href="/#top" onClick={close} aria-label={nome} className="font-display font-bold tracking-[0.04em] whitespace-nowrap uppercase">
               <TestoCifrato parole={logo} intervallo={4500} durata={1400} attivo={entrata} />
             </Link>
+          </motion.div>
+
+          {/* Su mobile al centro della barra, da sm accanto al logo */}
+          <motion.div className="absolute left-1/2 -translate-x-1/2 sm:static sm:mr-auto sm:translate-x-0" {...ingresso}>
             <AvanzamentoBlocchi />
           </motion.div>
 
