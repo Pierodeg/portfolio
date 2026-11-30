@@ -261,6 +261,9 @@ export function creaScena(
     // Dopo un tratto con la foto completa, la foto vera sparisce sotto la linea della scansione (dalle spalle ai capelli)
     const stacco2 = inizioSosta + 1.3 * schermo;
     const lungo2 = 0.45 * schermo;
+    // Da qui (in px di scroll: l'hero parte da 0) Cosa faccio porta la pagina da sola fino al suo primo servizio
+    const fermata = String(Math.round(stacco2));
+    if (cosa.dataset.fermataFoto !== fermata) cosa.dataset.fermataFoto = fermata;
     const smontata = Math.min(1, Math.max(0, (sceso - stacco2) / lungo2));
     img.style.clipPath = smontata > 0 ? `inset(0 0 ${smontata * 100}% 0)` : "";
     // Il palco di Cosa faccio è sticky nella sua traccia: l'animazione è al suo posto quando la traccia arriva in cima
@@ -450,6 +453,7 @@ export function creaScena(
         delete cosa.dataset.particelle;
         delete cosa.dataset.arrivate;
         delete cosa.dataset.comparsa;
+        delete cosa.dataset.fermataFoto;
         cosa.style.removeProperty("--rivela");
         cosa.dispatchEvent(new Event("particelle"));
       }

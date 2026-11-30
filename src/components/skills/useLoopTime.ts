@@ -7,17 +7,18 @@ import { useEffect, useRef, useState } from "react";
 const INGRESSO = 200;
 
 // Tempo (ms) di un'animazione in loop: avanza solo mentre l'elemento è visibile. giro conta i cicli completati.
-// Dentro un passaggio di Cosa faccio il tempo resta fermo: è la posa che disegnano le particelle
-export function useLoopTime(total: number) {
+// Dentro un passaggio di Cosa faccio il tempo resta fermo: è la posa che disegnano le particelle.
+// inizio: il primo giro parte da lì, già dal primo fotogramma (i giri dopo partono da 0)
+export function useLoopTime(total: number, inizio?: number) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
   const reduce = useReducedMotion();
-  const [trascorso, setTrascorso] = useState(0);
+  const [trascorso, setTrascorso] = useState(inizio ?? 0);
 
   useEffect(() => {
     if (reduce || !inView) return;
     const fermo = () => ref.current?.closest('[data-comparsa="1"]') != null;
-    let start = performance.now() - (fermo() ? INGRESSO : 0);
+    let start = performance.now() - (inizio ?? (fermo() ? INGRESSO : 0));
     let prima = performance.now();
     let last = 0;
     let frame = 0;
@@ -33,7 +34,7 @@ export function useLoopTime(total: number) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [inView, reduce, total]);
+  }, [inView, reduce, total, inizio]);
 
   // Con animazioni ridotte si mostra direttamente lo stato finale
   if (reduce) return { ref, t: total - 1, giro: 0 };

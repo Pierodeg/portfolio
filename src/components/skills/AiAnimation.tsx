@@ -74,6 +74,8 @@ const FINE_AGENTI = 6900;
 const PRONTA = 7100;
 const SPARISCE = 10000;
 const TOTAL = 10600;
+// Il comando del primo giro appena finito di scrivere: poco prima di Invia
+const SCRITTO = CMD_INIZIO + VARIANTI[0].comando.length * CMD_MS + 50;
 
 const NAV: Box = [32, 96, 336, 22];
 const HERO: Box = [32, 124, 336, 96];
@@ -170,9 +172,9 @@ const STILE_TESTO: Record<string, string> = {
   piedeTesto: "text-[8.5px]",
 };
 
-/** ombra: alone sotto la finestra del browser (di default sì) */
-export default function AiAnimation({ ombra = true }: { ombra?: boolean }) {
-  const { ref, t: tempo, giro } = useLoopTime(TOTAL);
+/** ombra: alone sotto la finestra del browser (di default sì); comandoScritto: il primo giro parte con il comando già scritto */
+export default function AiAnimation({ ombra = true, comandoScritto = false }: { ombra?: boolean; comandoScritto?: boolean }) {
+  const { ref, t: tempo, giro } = useLoopTime(TOTAL, comandoScritto ? SCRITTO : undefined);
   // Con animazioni ridotte resta ferma sulla pagina finita
   const t = useReducedMotion() ? PRONTA + 100 : tempo;
   const v = VARIANTI[giro % VARIANTI.length];

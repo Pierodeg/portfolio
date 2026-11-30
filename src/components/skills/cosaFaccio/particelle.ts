@@ -13,11 +13,13 @@ const NITIDA = 0.8;
 const SVANISCE = { da: -0.2, durata: 0.7 };
 const LATO = 1.8;
 // Passaggio tra due servizi, con s da 0 a 1 lungo lo scroll: la riga y (0 in cima, 1 in fondo) della vecchia
-// parte a s = PARTE·y, i punti atterrano sulla riga y della nuova a s = ATTERRA + 0.5·y e poi si sciolgono.
-// Le maschere di CosaFaccio coprono la vecchia e scoprono la nuova con gli stessi tempi
+// parte a s = PARTE·y, i punti atterrano sulla riga y della nuova a s = ATTERRA + 0.5·y e poi si sciolgono,
+// tutti entro s = 1. Le maschere di CosaFaccio coprono la vecchia e scoprono la nuova con gli stessi tempi
 export const PARTE = 0.5;
-const ATTERRA = 0.425;
+const ATTERRA = 0.39;
 const SCIOLGONO = 0.08;
+/** Riga della nuova (0 in cima, 1 in fondo) su cui i punti si stanno sciogliendo al punto s: fin lì la si scopre */
+export const scoperta = (s: number) => (s - ATTERRA - SCIOLGONO / 2) / 0.5;
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
