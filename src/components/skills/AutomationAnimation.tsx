@@ -176,9 +176,10 @@ export default function AutomationAnimation() {
                 <span className="grid size-6 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: tipo.colore }}>
                   ✓
                 </span>
+                {/* Colori scuri espliciti: la card è bianca anche sullo sfondo scuro del sito */}
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[10.5px] leading-tight">{tipo.avviso}</b>
-                  <span className="text-[9px] text-fg-muted">adesso · automatico</span>
+                  <b className="block text-[10.5px] leading-tight text-(--ink-950)">{tipo.avviso}</b>
+                  <span className="text-[9px] text-(--paper-600)">adesso · automatico</span>
                 </span>
               </div>
             );
@@ -197,8 +198,15 @@ export default function AutomationAnimation() {
             }}
           />
           <div
-            className="absolute grid size-12 place-items-center rounded-full text-white transition-[background-color,scale] duration-200"
-            style={{ left: SMISTA.x - 24, top: SMISTA.y - 24, background: acceso ? "var(--ink-950)" : "var(--paper-300)", scale: smistato >= 0 ? 1.12 : 1 }}
+            className="absolute grid size-12 place-items-center rounded-full transition-[background-color,color,scale] duration-200"
+            // Viola come l'interruttore: il nero spariva sullo sfondo scuro del sito
+            style={{
+              left: SMISTA.x - 24,
+              top: SMISTA.y - 24,
+              background: acceso ? "var(--violet-600)" : "var(--paper-300)",
+              color: acceso ? "#fff" : "var(--ink-950)",
+              scale: smistato >= 0 ? 1.12 : 1,
+            }}
           >
             <span className="font-display text-[13px] font-bold">IA</span>
           </div>

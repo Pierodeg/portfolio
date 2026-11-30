@@ -52,10 +52,12 @@ function mappa(w: number, h: number, raggio: number) {
   return tela.toDataURL();
 }
 
-// I filtri SVG dentro backdrop-filter funzionano solo nei browser Chromium (Chrome, Edge)
-const chromium = () =>
-  (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands.some((b) => b.brand === "Chromium") ??
-  false;
+// I filtri SVG dentro backdrop-filter funzionano solo nei browser Chromium (Chrome, Edge).
+// userAgentData c'è solo su https e localhost: altrove (es. il telefono sull'IP di casa) si guarda lo user agent
+const chromium = () => {
+  const dati = (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData;
+  return dati ? dati.brands.some((b) => b.brand === "Chromium") : /Chrome\/\d/.test(navigator.userAgent);
+};
 // Il browser non cambia: niente da ascoltare
 const nessunAvviso = () => () => {};
 
