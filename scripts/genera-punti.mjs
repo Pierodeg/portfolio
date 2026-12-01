@@ -11,10 +11,12 @@ const MODELLO = {
   // Altezza del modello nella scena e quota della sua cima (la vista è alta 4,7 unità)
   altezzaMondo: 5.32,
   cimaMondo: 1.75,
-  // Visiera in unità del modello (alto 1,9), calibrata a mano: null = ricavata dal profilo del viso
-  visiera: { centroX: -0.085, centroY: 0.6, scala: 1.0 },
-  // Dove le aste si appoggiano alle orecchie: x dal centro del viso, y e z in unità del modello
-  orecchio: { x: 0.26, y: 0.52, z: -0.096 },
+  // Visiera in unità del modello (alto 1,9), calibrata a mano: null = ricavata dal profilo del viso.
+  // inclinazione in gradi: come la linea degli occhi del modello; il lato sinistro dello schermo scende, la cerniera destra resta ferma
+  visiera: { centroX: -0.085, centroY: 0.6, scala: 1.0, inclinazione: 6 },
+  // Dove le aste si appoggiano alle orecchie: x dal centro del viso, y e z in unità del modello.
+  // L'orecchio a sinistra dello schermo è più basso e più indietro: ha il suo punto, misurato sul modello
+  orecchio: { x: 0.26, y: 0.52, z: -0.096, sinistra: { y: 0.49, z: -0.112 } },
 };
 const USCITA = "public/punti/busto.bin";
 const TOTALE = 66000;
@@ -192,7 +194,7 @@ function larghezzaViso(c, centroX, occhiY, nasoZ) {
 }
 
 // Visiera avvolgente: valori del prompt, scalati (s) e centrati sulla linea degli occhi
-function creaVisiera(c, centroX, centroY, s, orecchio) {
+function creaVisiera(c, centroX, centroY, s, orecchio, inclinazione) {
   const Y = (ySpec) => centroY + (ySpec - 0.33) * s;
   const W = 0.215 * s;
   const CL = 0.028 * s;
@@ -231,13 +233,25 @@ function creaVisiera(c, centroX, centroY, s, orecchio) {
   if (!Number.isFinite(avvolgi) || avvolgi <= 0 || !Number.isFinite(fronte)) avvolgi = 2.4 / s;
 
   const lente = (x) => fronte - avvolgi * x * x;
+  // Lente e montatura ruotano nel piano del viso attorno alla cerniera destra
+  const a = (inclinazione * Math.PI) / 180;
+  const perno = [W, top(W) - 0.4 * (top(W) - basso(W))];
+  const ruota = (x, y) => [
+    perno[0] + (x - perno[0]) * Math.cos(a) - (y - perno[1]) * Math.sin(a),
+    perno[1] + (x - perno[0]) * Math.sin(a) + (y - perno[1]) * Math.cos(a),
+  ];
+  // Dove scende la lente si sposta un po' in avanti: più in basso la guancia sporge
+  const avanti = (y, ry) => Math.max(0, y - ry) * 0.3;
   const punti = [];
   const J = 0.0015 * s;
   const jit = () => (rand() * 2 - 1) * J;
-  const add = (x, y, z, parte) => {
+  // Le aste passano gira = false: vanno dalla cerniera già ruotata all'orecchio, che resta dov'è
+  const add = (x, y, z, parte, gira = true) => {
     const nx = 2 * avvolgi * x;
     const l = Math.hypot(nx, 1);
-    punti.push({ p: [x + centroX + jit(), y + jit(), z + jit()], n: [nx / l, 0, 1 / l], parte });
+    const [rx, ry] = gira ? ruota(x, y) : [x, y];
+    const ga = gira ? a : 0;
+    punti.push({ p: [rx + centroX + jit(), ry + jit(), z + avanti(y, ry) + jit()], n: [(nx / l) * Math.cos(ga), (nx / l) * Math.sin(ga), 1 / l], parte });
   };
   const ux = () => (rand() * 2 - 1) * W;
 
@@ -254,16 +268,18 @@ function creaVisiera(c, centroX, centroY, s, orecchio) {
     for (let i = 0; i < 70; i++) add(x, basso(x) + rand() * (top(x) - basso(x)), lente(x), PARTE.montatura);
     // Asta: dalla cerniera alla radice dell'orecchio, poi il gancio che scende dietro
     const cy = top(x) - 0.4 * (top(x) - basso(x));
-    const cz = lente(x);
+    const [hx, hy] = ruota(x, cy);
+    const cz = lente(x) + avanti(cy, hy);
+    const { y: oy, z: oz } = lato < 0 ? orecchio.sinistra : orecchio;
     for (let i = 0; i < 110; i++) {
       const t = rand();
-      const ax = W + (orecchio.x - W) * t + 0.011 * s * Math.sin(Math.PI * t);
-      add(lato * ax, cy + (orecchio.y - cy) * t, cz + (orecchio.z - cz) * t, PARTE.montatura);
+      const ax = hx + (lato * orecchio.x - hx) * t + lato * 0.011 * s * Math.sin(Math.PI * t);
+      add(ax, hy + (oy - hy) * t, cz + (oz - cz) * t, PARTE.montatura, false);
     }
     for (let i = 0; i < 40; i++) {
       const t = rand();
-      const a = (t * Math.PI) / 2;
-      add(lato * (orecchio.x - 0.011 * s * t), orecchio.y - 0.064 * s * (1 - Math.cos(a)), orecchio.z - 0.043 * s * Math.sin(a), PARTE.montatura);
+      const g = (t * Math.PI) / 2;
+      add(lato * (orecchio.x - 0.011 * s * t), oy - 0.064 * s * (1 - Math.cos(g)), oz - 0.043 * s * Math.sin(g), PARTE.montatura, false);
     }
   }
   for (let i = 0; i < 1500; i++) {
@@ -372,7 +388,7 @@ const viso = trovaViso(c);
 const centroX = MODELLO.visiera.centroX ?? viso.centroX;
 const centroY = MODELLO.visiera.centroY ?? viso.occhiY;
 const s = MODELLO.visiera.scala ?? larghezzaViso(c, centroX, centroY, viso.nasoZ) / 0.235;
-const visiera = creaVisiera(c, centroX, centroY, s, MODELLO.orecchio);
+const visiera = creaVisiera(c, centroX, centroY, s, MODELLO.orecchio, MODELLO.visiera.inclinazione ?? 0);
 
 const { indici, cap } = diradaBusto(c, TOTALE - visiera.punti.length);
 
