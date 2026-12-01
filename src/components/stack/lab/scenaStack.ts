@@ -38,8 +38,9 @@ varying vec2 vUv;
 void main(){
   vUv = uv;
   float W = uRes.x, H = uRes.y;
-  float topB = mix(.217, .26, uMob);
-  float botB = mix(.659, .60, uMob);
+  // Sul telefono le card stanno un po' più in basso: sopra c'è la riga che spiega la sezione
+  float topB = mix(.217, .29, uMob);
+  float botB = mix(.659, .63, uMob);
   float dxn = abs(uX + position.x * uCardW);
   float topY = H * (topB - .03 * smoothstep(.30, .45, dxn));
   float botY = H * (botB - .135 * smoothstep(.12, .39, abs(uX)));
@@ -336,8 +337,8 @@ export function creaStack(el: Elementi, strumenti: Strumento[], opz: Opzioni) {
   function punto(c: Card, u: number, v: number, g: number) {
     const px = u - 0.5;
     const py = v - 0.5;
-    const topB = mobile ? 0.26 : 0.217;
-    const botB = mobile ? 0.6 : 0.659;
+    const topB = mobile ? 0.29 : 0.217;
+    const botB = mobile ? 0.63 : 0.659;
     const dxn = Math.abs(c.x + px * CARD_W);
     const topY = H * (topB - 0.03 * smooth(0.3, 0.45, dxn));
     const botY = H * (botB - 0.135 * smooth(0.12, 0.39, Math.abs(c.x)));
@@ -456,8 +457,8 @@ export function creaStack(el: Elementi, strumenti: Strumento[], opz: Opzioni) {
       u.uHover.value = c.hover;
       u.uAlpha.value = c.inGriglia ? 1 : 1 - g;
       u.uGR.value.set(...c.gr);
-      const topY = H * ((mobile ? 0.26 : 0.217) - 0.03 * smooth(0.3, 0.45, Math.abs(c.x)));
-      const botY = H * ((mobile ? 0.6 : 0.659) - 0.135 * smooth(0.12, 0.39, Math.abs(c.x)));
+      const topY = H * ((mobile ? 0.29 : 0.217) - 0.03 * smooth(0.3, 0.45, Math.abs(c.x)));
+      const botY = H * ((mobile ? 0.63 : 0.659) - 0.135 * smooth(0.12, 0.39, Math.abs(c.x)));
       u.uSize.value.set(mix(CARD_W * W * c.s, c.gr[2], g), mix((botY - topY) * c.s, c.gr[3], g));
       c.mesh.visible = c.inGriglia || g < 0.99;
 

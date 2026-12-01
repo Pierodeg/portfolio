@@ -8,7 +8,17 @@ import type { Strumento } from "./poster";
 type Testi = {
   etichetta: string;
   titolo: string;
-  lab: { lista: string; griglia: string; piede: string; marchio: string; suoni: string; strumento: string; chiudi: string; colori: readonly string[] };
+  lab: {
+    lista: string;
+    griglia: string;
+    piede: string;
+    descrizione: string;
+    marchio: string;
+    suoni: string;
+    strumento: string;
+    chiudi: string;
+    colori: readonly string[];
+  };
 };
 type Props = {
   strumenti: readonly Strumento[];
@@ -86,6 +96,12 @@ export default function StackLab({ strumenti, testi, versioneStatica }: Props) {
           <div className="absolute top-24 left-8 max-[760px]:left-[6%]">
             <EtichettaCifrata testo={testi.etichetta} />
           </div>
+          {/* Cosa si sta guardando: desktop al centro della riga in alto, telefono a metà tra quella riga e le card */}
+          <p
+            className={`pointer-events-none absolute inset-x-0 top-24 mx-auto max-w-[min(40rem,88vw)] text-center ${piccolo} max-[760px]:top-[calc(35px+13%)]`}
+          >
+            {testi.lab.descrizione}
+          </p>
           <div className={`absolute top-24 right-8 flex gap-1 max-[760px]:right-[6%] ${piccolo}`}>
             <button type="button" onClick={() => cambiaVista(false)} className={`${sottolinea} ${griglia ? "text-fg-muted" : ""}`}>
               {testi.lab.lista}

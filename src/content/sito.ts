@@ -84,6 +84,8 @@ export const sito = {
         lista: "Lista",
         griglia: "Griglia",
         piede: "Gli strumenti con cui lavoro",
+        // In alto al centro: dice cosa si sta guardando
+        descrizione: "Le tecnologie con cui costruisco app e siti: scorri e apri una card per i dettagli.",
         marchio: "Stack",
         suoni: "Suoni",
         strumento: "Strumento",
