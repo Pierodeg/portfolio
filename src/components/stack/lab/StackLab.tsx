@@ -78,12 +78,13 @@ export default function StackLab({ strumenti, testi, versioneStatica }: Props) {
 
   return (
     <>
-      <div ref={trackRef} className="h-[400svh] motion-reduce:hidden">
-        <div
-          ref={stageRef}
-          className="sticky top-0 h-svh touch-pan-y text-fg select-none"
-          style={{ "--sfuma": "clamp(80px, 13svh, 140px)" } as CSSProperties}
-        >
+      {/* Sul telefono parte più in basso di quanto sporge la luce: tra l'ultimo progetto e la luce resta del nero */}
+      <div
+        ref={trackRef}
+        className="h-[400svh] motion-reduce:hidden max-[760px]:mt-[calc(var(--sfuma)+24px)]"
+        style={{ "--sfuma": "clamp(80px, 13svh, 140px)" } as CSSProperties}
+      >
+        <div ref={stageRef} className="sticky top-0 h-svh touch-pan-y text-fg select-none">
           <h2 className="sr-only">{testi.titolo}</h2>
           {/* Più alto della sezione: sopra e sotto la luce sfuma nel nero delle sezioni vicine */}
           <canvas

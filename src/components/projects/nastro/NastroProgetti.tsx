@@ -21,7 +21,7 @@ type Props = {
 };
 
 const titoloRiga =
-  "absolute inset-x-0 font-display text-[clamp(40px,6.7vw,130px)] leading-none font-bold tracking-[-0.02em] whitespace-nowrap text-center uppercase will-change-transform";
+  "absolute inset-x-0 font-display text-[clamp(40px,6.7vw,130px)] max-[760px]:text-[18vw] leading-none font-bold tracking-[-0.02em] whitespace-nowrap text-center uppercase will-change-transform";
 const mono = "font-mono text-[11.5px] tracking-[0.06em] uppercase";
 // Ancora della griglia finale: ci porta "Tutti i progetti" della pagina progetto (/#tutti-i-progetti)
 const GRIGLIA = "tutti-i-progetti";
@@ -40,6 +40,7 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
   const etichettaRef = useRef<HTMLDivElement>(null);
   const ruleRef = useRef<HTMLDivElement>(null);
   const nomeRef = useRef<HTMLDivElement>(null);
+  const piedeRef = useRef<HTMLDivElement>(null);
   const didascalia = testi.intro.replace(/\[\[|\]\]/g, "");
 
   useEffect(() => {
@@ -55,9 +56,10 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
       const cap = capRef.current;
       const rule = ruleRef.current;
       const nome = nomeRef.current;
-      if (annullato || !track || !stage || !canvas || !l1 || !l2 || !cap || !rule || !nome) return;
+      const piede = piedeRef.current;
+      if (annullato || !track || !stage || !canvas || !l1 || !l2 || !cap || !rule || !nome || !piede) return;
       const intro = [etichettaRef.current].filter((e): e is HTMLDivElement => e !== null);
-      scena = creaNastro({ track, stage, canvas, l1, l2, cap, intro, rule, nome }, progetti, (slug) => {
+      scena = creaNastro({ track, stage, canvas, l1, l2, cap, intro, rule, nome, piede }, progetti, (slug) => {
         segnaRitorno();
         router.push(`/progetti/${slug}`);
       });
@@ -104,6 +106,7 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
 
   return (
     <>
+      {/* La scena la accorcia fin dove atterra l'ultima card */}
       <div ref={trackRef} className="h-[500svh] motion-reduce:hidden">
         <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden [--didascalia:clamp(9px,0.74vw,13px)]">
           {/* Le righe si aprono quanto basta perché la didascalia (2 righe) stia tra le lettere */}
@@ -141,8 +144,14 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
             <EtichettaCifrata testo={testi.etichetta} />
           </div>
 
-          <div className="pointer-events-none absolute inset-x-8 bottom-[26px] grid grid-cols-[1fr_auto_1fr] items-end text-[12.5px] leading-[1.35] max-[760px]:inset-x-[18px] max-[760px]:bottom-[18px] max-[760px]:grid-cols-[1fr_auto]">
-            <p className="max-w-[21em] max-[760px]:max-w-[17em] max-[760px]:text-[11px]">{testi.nastro.descrizione}</p>
+          {/* Sul telefono descrizione e link in colonna, centrati e nello stesso font */}
+          <div
+            ref={piedeRef}
+            className="pointer-events-none absolute inset-x-8 bottom-[26px] grid grid-cols-[1fr_auto_1fr] items-end text-[12.5px] leading-[1.35] max-[760px]:inset-x-[18px] max-[760px]:bottom-[18px] max-[760px]:grid-cols-1 max-[760px]:justify-items-center max-[760px]:gap-y-2.5 max-[760px]:text-center"
+          >
+            <p className="max-w-[21em] max-[760px]:max-w-none max-[760px]:font-mono max-[760px]:text-[11.5px] max-[760px]:tracking-[0.06em] max-[760px]:text-balance max-[760px]:uppercase">
+              {testi.nastro.descrizione}
+            </p>
             <p className={`${mono} max-[760px]:hidden`}>
               {testi.nastro.categorie.map((c, i) => (
                 <span key={c}>
@@ -154,7 +163,7 @@ export default function NastroProgetti({ progetti, testi, versioneStatica }: Pro
             <button
               type="button"
               onClick={vaiAllaGriglia}
-              className={`${mono} pointer-events-auto flex items-center gap-3 justify-self-end transition-colors after:h-px after:w-[22px] after:bg-fg after:content-[''] hover:text-accent`}
+              className={`${mono} pointer-events-auto flex items-center gap-3 justify-self-end transition-colors max-[760px]:justify-self-center after:h-px after:w-[22px] after:bg-fg after:content-[''] hover:text-accent`}
             >
               {testi.nastro.tutti}
             </button>

@@ -13,6 +13,8 @@ type Elementi = {
   intro: HTMLElement[];
   rule: HTMLElement;
   nome: HTMLElement;
+  /** Riga in fondo: con le card in una colonna sparisce mentre si mettono in griglia */
+  piede: HTMLElement;
 };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -36,11 +38,15 @@ const GZ = 8;
 const RIB_A = 0.14;
 const RIB_B = 0.63;
 const NASTRO_MIN = 8;
-// Fine della sezione rispetto ai tempi qui sopra: va con l'altezza del track in NastroProgetti (100svh + 500svh × FINE)
-const FINE = 0.8;
+// Durata del volo di una card verso la griglia e tempo che la sezione dura dopo l'ultimo atterraggio
+const VOLO = 0.13;
+const CODA = 0.02;
 // Sotto questa larghezza (come max-[760px] di NastroProgetti) la camera si avvicina al nastro di questo fattore
 const MOBILE = 760;
-const ZOOM_TELEFONO = 0.7;
+const ZOOM_TELEFONO = 0.5;
+// Con le card in una colonna: spazio libero in px sopra (la barra) e sotto la griglia
+const SOPRA = 80;
+const SOTTO = 32;
 
 const vs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const fs = `uniform sampler2D map;uniform vec2 cover;uniform float aspect,ready,radius;varying vec2 vUv;
@@ -197,6 +203,12 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
     }
   });
 
+  // Ogni card parte verso la griglia appena lascia la rotaia
+  const partenza = (i: number) => mix(RIB_A, RIB_B, (PATH_L - CARD_W + i * STEP) / (PATH_L + cards.length * STEP));
+  // La sezione finisce poco dopo che l'ultima card è atterrata: niente scroll a vuoto prima di Stack
+  const fine = partenza(nGriglia - 1) + VOLO + CODA;
+  el.track.style.height = `calc(100svh + ${(fine * 500).toFixed(2)}svh)`;
+
   /* ---------- griglia ---------- */
   let W = 1;
   let H = 1;
@@ -230,15 +242,18 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
     const vh = 2 * GZ * tanH;
     const vw = vh * asp;
     const ca = CARD_W / CARD_H;
-    // In una colonna le card sono larghe al massimo l'88% e tutte le righe stanno nel 72% dell'altezza
-    const gw = cols === 1 ? Math.min(vw * 0.88, (0.72 * vh) / (rows / ca + 0.017 * 1.6 * (rows - 1))) : vw * (cols === 3 ? 0.74 : 0.88);
+    // In una colonna le card sono larghe al massimo il 92% e riempiono l'altezza tra la barra e il fondo, centrate lì
+    const px = vh / H;
+    const gw =
+      cols === 1 ? Math.min(vw * 0.92, ((H - SOPRA - SOTTO) * px) / (rows / ca + 0.017 * 1.6 * (rows - 1))) : vw * (cols === 3 ? 0.74 : 0.88);
+    const cy = cols === 1 ? ((SOTTO - SOPRA) / 2) * px : 0;
     const gap = gw * 0.017;
     const cw = (gw - gap * (cols - 1)) / cols;
     const ch = cw / ca;
     const gh = ch * rows + gap * 1.6 * (rows - 1);
     const c = i % cols;
     const r = Math.floor(i / cols);
-    return { x: -gw / 2 + cw / 2 + c * (cw + gap), y: gh / 2 - ch / 2 - r * (ch + gap * 1.6), w: cw, h: ch, vw, vh, c, r };
+    return { x: -gw / 2 + cw / 2 + c * (cw + gap), y: cy + gh / 2 - ch / 2 - r * (ch + gap * 1.6), w: cw, h: ch, vw, vh, c, r };
   }
 
   /* ---------- pose ---------- */
@@ -267,8 +282,9 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
   function poseGrid(c: (typeof cards)[number], q: number) {
     const g = grid(c.i);
     const pos = c.geo.attributes.position;
-    const dx = (g.c - (cols - 1) / 2) * 1.2;
-    const dy = g.r < rows / 2 ? 1 : -1;
+    // In una colonna le righe sopra il centro volano su, quelle sotto giù e quella di mezzo di lato: in volo non si incrociano
+    const dy = cols === 1 ? Math.sign((rows - 1) / 2 - g.r) : g.r < rows / 2 ? 1 : -1;
+    const dx = cols === 1 ? (dy === 0 ? 1 : 0) : (g.c - (cols - 1) / 2) * 1.2;
     const ox = dx * g.vw * 0.62 * (1 - q);
     const oy = dy * g.vh * (g.c === 1 ? 0.95 : 0.34) * (1 - q);
     const tilt = (1 - q) * 0.22 * (g.c - 1 || 0.5) * dy;
@@ -297,7 +313,7 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
 
   function render() {
     // I tempi sono scritti per una corsa più lunga: la sezione finisce poco dopo che la griglia si è composta
-    const pp = p * FINE;
+    const pp = p * fine;
     // Il titolo attraversa la pagina in direzioni opposte
     const rise = 1 - out(span(pp, 0, 0.12));
     const run = mix(-50, corsaFinale, span(pp, 0, 0.58));
@@ -307,21 +323,26 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
     el.cap.style.transform = `translate(-50%,calc(-50% + ${rise * 34}vh))`;
     const intro = 1 - span(pp, 0, 0.05);
     for (const e of el.intro) e.style.opacity = String(intro);
-    el.rule.style.transform = `scaleX(${rows > 1 ? ease(span(pp, 0.68, 0.78)) : 0})`;
+    // La linea tra le righe si completa appena prima della fine
+    el.rule.style.transform = `scaleX(${rows > 1 ? ease(span(pp, fine - 0.12, fine - 0.02)) : 0})`;
     // Prima il nastro, poi la griglia
     const pr = span(pp, RIB_A, RIB_B);
     const head = mix(0, PATH_L + cards.length * STEP, pr);
+    const end = PATH_L - CARD_W;
+    // La colonna di card arriva fin quasi al fondo: la riga sparisce mentre vola la prima
+    const piede = cols === 1 ? 1 - span(pp, partenza(0), partenza(0) + 0.08) : 1;
+    el.piede.style.opacity = String(piede);
+    el.piede.style.visibility = piede > 0 ? "" : "hidden";
     for (const c of cards) {
       const s = head - c.i * STEP;
-      const end = PATH_L - CARD_W;
       if (s < end) {
         c.mesh.visible = s > CARD_W;
         c.rect = null;
         if (c.mesh.visible) poseRibbon(c, head);
       } else if (c.i < nGriglia) {
         // Ogni card vola al suo posto appena lascia la rotaia: lo schermo non resta mai vuoto
-        const st = mix(RIB_A, RIB_B, (end + c.i * STEP) / (PATH_L + cards.length * STEP));
-        const q = out(span(pp, st, st + 0.13));
+        const st = partenza(c.i);
+        const q = out(span(pp, st, st + VOLO));
         c.mesh.visible = q > 0.001;
         if (c.mesh.visible) poseGrid(c, q);
         else c.rect = null;
@@ -350,7 +371,8 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
     return hit;
   };
   const onMove = (e: PointerEvent) => {
-    sotto = cardSotto(e);
+    // Al tocco il nome finirebbe sotto il dito o fuori dallo schermo: solo col mouse
+    sotto = e.pointerType === "mouse" ? cardSotto(e) : null;
     el.nome.style.opacity = sotto ? "1" : "0";
     el.stage.style.cursor = sotto ? "pointer" : "";
     if (sotto) {
@@ -406,6 +428,7 @@ export function creaNastro(el: Elementi, progetti: CardNastro[], onApri: (slug: 
       ferma();
       resizeObserver.disconnect();
       viewObserver.disconnect();
+      el.track.style.height = "";
       el.stage.removeEventListener("pointermove", onMove);
       el.stage.removeEventListener("click", onClick);
       for (const c of cards) {
