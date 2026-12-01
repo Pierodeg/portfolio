@@ -245,11 +245,11 @@ export const sito = {
       contesto: "In 11 progetti, compreso questo",
     },
   ],
-  // Segnaposto: sostituisci con i tuoi dati. I campi vuoti ("") non vengono mostrati
+  // I campi vuoti ("") non vengono mostrati
   contatti: {
     slogan: "Lavoriamo insieme",
-    email: "tuaemail@example.com",
-    linkedin: "https://www.linkedin.com/in/tuo-profilo",
-    github: "https://github.com/tuo-username",
+    email: "pierodg.dev@gmail.com",
+    linkedin: "https://www.linkedin.com/in/piero-de-girolamo-841a95289/",
+    github: "https://github.com/Pierodeg",
   },
 } as const;
